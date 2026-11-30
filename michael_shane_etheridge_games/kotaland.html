@@ -135,6 +135,8 @@ kbd{font:inherit;font-weight:800;font-size:12px;min-width:24px;height:24px;displ
   #stats{min-width:0}
 }
 @media (prefers-reduced-motion:reduce){.mark,.toast{animation:none}}
+#rating{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(110px,calc(96px + env(safe-area-inset-bottom,0px)));width:64px;background:#f4f4f0;color:#111;border:3px solid #111;text-align:center;font-family:Arial,Helvetica,sans-serif;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.4)}@media (max-width:720px){#rating{bottom:auto;top:max(14px,env(safe-area-inset-top,0px));width:52px}#rating b{font-size:36px!important}}
+#rating b{display:block;font-size:46px;font-weight:900;padding:4px 0 2px}#rating span{display:block;background:#111;color:#fff;font-size:9px;font-weight:700;letter-spacing:.06em;padding:3px 0}
 </style>
 
 <div id="app">
@@ -144,7 +146,7 @@ kbd{font:inherit;font-weight:800;font-size:12px;min-width:24px;height:24px;displ
   <div id="stats" class="hud panel">
     <div class="row">
       <div class="stat"><span class="k">Coins</span><b id="coins">0</b></div>
-      <div class="stat"><span class="k">Helped</span><b id="stars">0/261</b></div>
+      <div class="stat"><span class="k">Helped</span><b id="stars">0/279</b></div>
     </div>
     <div id="inv"></div>
   </div>
@@ -178,6 +180,7 @@ kbd{font:inherit;font-weight:800;font-size:12px;min-width:24px;height:24px;displ
   <button id="camBtn" type="button" aria-label="Camera behind me">C</button>
 
   <div id="start" class="overlay">
+    <div id="rating" aria-label="Rated E for Everyone"><b>E</b><span>EVERYONE</span></div>
     <div class="card">
       <h1>Kota<span>Land</span></h1>
       <p>A small village with five problems and one evening to fix them. Meet the villagers, take on their requests, and get everyone ready for tonight's lantern fair.</p>
@@ -644,9 +647,9 @@ house({x:-10,z:40,w:4.4,d:4.2,h:2.8,wall:0xc9d6c0,roof:0x9a6a4a});
 /* NPC fronts and paths */
 var NPC_DEFS=[
   {id:'wren',name:'Elder Wren',coat:0x4d5f8f,hat:'wizard',hair:0xeeeeee,beard:0xf2f2f2,pants:0x39405c},
-  {id:'mira',name:'Mira',coat:0xe9e2d0,hat:'chef',apron:0xfaf5e8,pants:0x7a5a46},
+  {id:'mira',name:'Chef Chrissy',coat:0xe9e2d0,hat:'chef',apron:0xfaf5e8,pants:0x7a5a46,hair:0x6b3f26,longHair:0x6b3f26,skirt:0xd9a5b3,bow:0xe05a78},
   {id:'tom',name:'Farmer Tom',coat:0x4f7a3c,hat:'straw',pants:0x5b4a3a,skin:0xe2b48a},
-  {id:'garo',name:'Garo',coat:0x6a4034,hat:'none',hair:0x2b1d17,beard:0x2b1d17,apron:0x3b3b3f,skin:0xc99a74,pants:0x2e2e33},
+  {id:'garo',name:'Dustin',coat:0x6a4034,hat:'none',hair:0x2b1d17,beard:0x2b1d17,apron:0x3b3b3f,skin:0xc99a74,pants:0x2e2e33},
   {id:'lena',name:'Lena',coat:0x2f8a96,hat:'bucket',hatColor:0x3f9aa8,pants:0x3b4a5a,skin:0xdba983},
   {id:'fern',name:'Fern',coat:0x4f8a5a,skirt:0xe8dcc0,hair:0x7a4a2a,longHair:0x7a4a2a,bow:0xf2c14e,hat:'none',pants:0x4a4038,skin:0xe6bd98},
   {id:'bram',name:'Bram',coat:0x8a5a3a,hat:'cap',hatColor:0x6a5a40,hair:0x4a3020,beard:0x4a3020,apron:0xd9c9a0,pants:0x5a4a3a,skin:0xd9a47a},
@@ -1423,11 +1426,11 @@ var MNPC={
   MINE.ok=true;
 }catch(e){LV.errMine=String(e&&e.stack||e)}})();
 
-/* ---------- Tidewick Isle across the water, Captain Brine ---------- */
+/* ---------- Tidewick Isle across the water, Captain Delay ---------- */
 var ISL={x:520,z:-40,r:44,ok:false};
 var DK0={x:shoreX(-32)-6+24,z:-36.5};
 var INPC={
-  brine:{id:'brine',name:'Captain Brine',coat:0x24366a,hat:'cap',hatColor:0xf4efe0,hair:0x8a8a8a,beard:0xc8c8c8,pants:0x24366a,skin:0xc99a70,scale:1.05,x:DK0.x+.98,z:DK0.z-.2,homeYaw:0},
+  brine:{id:'brine',name:'Captain Delay',coat:0x24366a,hat:'cap',hatColor:0xf4efe0,hair:0x8a8a8a,beard:0xc8c8c8,pants:0x24366a,skin:0xc99a70,scale:1.05,x:DK0.x+.98,z:DK0.z-.2,homeYaw:0},
   coral:{id:'coral',name:'Coral',coat:0xe0607a,hat:'none',hair:0x3a2a22,longHair:0x3a2a22,skirt:0x4a8aa8,bow:0xf4efe0,pants:0x4a8aa8,skin:0xc99a70},
   reef:{id:'reef',name:'Reef',coat:0x2a8a9a,hat:'none',hair:0xe0c068,pants:0xd9632f,skin:0xd9a47a},
   wade:{id:'wade',name:'Wade',coat:0xe9e2d0,hat:'chef',hatColor:0xffffff,hair:0x4a3a2a,beard:0x4a3a2a,apron:0xffffff,pants:0x3a3a4a,skin:0xe3b896,scale:1.03},
@@ -1569,7 +1572,7 @@ function gLoc(c,lx,lz){return front(c.x,c.z,c.ry,lz,lx)}
 /* ---------- lighthouse keeper ---------- */
 (function(){try{
   var lx=shoreX(-75)-11,lz=-75;
-  NPC_DEFS.push({id:'marlow',name:'Keeper Marlow',coat:0x2a4a6a,hat:'cap',hatColor:0xf4efe0,hair:0xc8c8c8,beard:0xc8c8c8,pants:0x2a2a3a,skin:0xd9a47a,scale:1.0,x:lx+3.4,z:lz+3.8,homeYaw:Math.atan2(-3.4,-1.3)});
+  NPC_DEFS.push({id:'marlow',name:'Keeper Shane',coat:0x2a4a6a,hat:'cap',hatColor:0xf4efe0,hair:0xc8c8c8,beard:0xc8c8c8,pants:0x2a2a3a,skin:0xd9a47a,scale:1.0,x:lx+3.4,z:lz+3.8,homeYaw:Math.atan2(-3.4,-1.3)});
 }catch(e){LV.errKeep=String(e&&e.stack||e)}})();
 
 /* ---------- Westhaven school house, Ms. Dakota ---------- */
@@ -1601,6 +1604,77 @@ var SCHL={x:-230,z:30,door:null};
   NPC_DEFS.push({id:'dakota',name:'Ms. Dakota',coat:0xb5527a,hat:'none',hair:0x3a2418,longHair:0x3a2418,skirt:0x4a3a6a,bow:0xf4efe0,pants:0x4a3a6a,skin:0xc99a70,x:np.x,z:np.z,homeYaw:Math.atan2(fp.x-np.x,fp.z-np.z)});
 }catch(e){LV.errSchool=String(e&&e.stack||e)}})();
 
+/* ---------- Larkspur seafood market, Zach the Butcher ---------- */
+var MKT={x:-66,z:-190,door:null};
+(function(){try{
+  var mx=MKT.x,mz=MKT.z,ry=Math.atan2(-50-mx,-190-mz),D=6;
+  house({id:'market',x:mx,z:mz,w:7,d:D,h:3.4,wall:0x4f8aa8,roof:0x2f4a6a,roofH:2.4,name:"Zach's Seafood Market",ry:ry,kind:'market'});
+  MKT.door=DOORS.pop();
+  var fp=front(mx,mz,ry,D/2+2.4);addPath(fp.x,fp.z,-56,-190,2.4);
+  var sg=new T.Mesh(new T.PlaneGeometry(5.2,.9),new T.MeshBasicMaterial({map:signTex("ZACH'S SEAFOOD MARKET",'#1f3a55','#f4efe0')}));
+  var sp=front(mx,mz,ry,D/2+.14);sg.position.set(sp.x,3.0,sp.z);sg.rotation.y=ry;scene.add(sg);
+  /* striped awning over the door */
+  var ag=new T.Group(),ap=front(mx,mz,ry,D/2+1.2);ag.position.set(ap.x,0,ap.z);ag.rotation.y=ry;scene.add(ag);
+  for(var i=-2;i<=2;i++){var st=box(.9,.08,2.2,i%2?0xf4efe0:0xd9362f,i*.9,2.55,0,ag);st.rotation.x=.12}
+  [-2.2,2.2].forEach(function(o){cyl(.06,.06,2.5,0x5a4430,o,1.25,.9,ag,5);var q=front(mx,mz,ry,D/2+2.1,o);addObst(q.x,q.z,.3)});
+  /* hanging fish under the awning */
+  box(4.2,.05,.05,0x5a4430,0,2.3,.8,ag);
+  for(var h=0;h<5;h++){var hf=new T.Mesh(new T.SphereGeometry(.16,7,5),M([0x9fb4c4,0xd98a6a,0xc8d2da][h%3]));hf.scale.set(.5,1.7,.6);hf.position.set(-1.6+h*.8,2.0,.8);ag.add(hf)}
+  /* ice crates beside the door */
+  function crate(side,dist,col){
+    var cp=front(mx,mz,ry,dist,side),cg=new T.Group();cg.position.set(cp.x,0,cp.z);cg.rotation.y=ry;scene.add(cg);
+    box(1.4,.55,.9,0x8a6a48,0,.28,0,cg);box(1.25,.1,.75,0xdfe9ef,0,.58,0,cg);
+    for(var k=0;k<4;k++){var f=new T.Mesh(new T.SphereGeometry(.17,7,5),M(col[k%col.length]));f.scale.set(1.8,.6,.7);f.position.set(-.45+k*.3,.7,(k%2?.12:-.12));f.rotation.y=k%2?.4:-.4;cg.add(f)}
+    addObst(cp.x,cp.z,.9);
+  }
+  crate(3.6,D/2+1.3,[0x9fb4c4,0xc8d2da,0xd98a6a]);crate(5.2,D/2+2.4,[0xd98a6a,0xe9663a,0xc8d2da]);
+  [[-5.8,0],[7.0,0]].forEach(function(b){var q=front(mx,mz,ry,D/2+1.0,b[0]);cyl(.45,.45,.9,0x6b4a2f,q.x,.45,q.z,null,10);addObst(q.x,q.z,.55)});
+  var lp=front(mx,mz,ry,D/2+3.4,2.6);lamp(lp.x,lp.z);
+  var np=front(mx,mz,ry,D/2+1.5,-3.3);
+  NPC_DEFS.push({id:'zach',name:'Zach the Butcher',coat:0xb04a3a,hat:'cap',hatColor:0xf4efe0,hair:0x2a1a1a,beard:0x2a1a1a,apron:0xe9e4d4,pants:0x3a3a42,skin:0xd9a47a,scale:1.05,x:np.x,z:np.z,homeYaw:Math.atan2(fp.x-np.x,fp.z-np.z)});
+}catch(e){LV.errMarket=String(e&&e.stack||e)}})();
+/* ---------- Burt's burger cart, Maddie at the carousel, Professor Davie in the museum ---------- */
+var BRG={x:-37,z:-190};
+(function(){try{
+  var cx=BRG.x,cz=BRG.z,ry=Math.atan2(-50-cx,-190-cz);
+  var g=new T.Group();g.position.set(cx,0,cz);g.rotation.y=ry;scene.add(g);
+  box(2.8,1.0,1.6,0xc23b2f,0,.85,0,g);box(3.0,.1,1.8,0xe9dcc2,0,1.4,0,g);
+  [-1,1].forEach(function(s){var w=cyl(.45,.45,.2,0x2a2a2e,s*1.5,.45,0,g,12);w.rotation.z=Math.PI/2;cyl(.1,.1,.24,0xb0b0b8,s*1.5,.45,0,g,6).rotation.z=Math.PI/2});
+  box(.7,.12,.5,0x2a2a2e,.8,1.5,-.3,g);
+  [-1.4,1.4].forEach(function(s){cyl(.05,.05,2.2,0x5a4430,s,2.5,.85,g,5)});
+  for(var i=-2;i<=2;i++){var st=box(.56,.08,2.0,i%2?0xf4efe0:0xd9362f,i*.56,3.6,.5,g);st.rotation.x=.1}
+  var sg=new T.Mesh(new T.PlaneGeometry(3.0,.65),new T.MeshBasicMaterial({map:signTex("BURT'S BURGERS",'#b3261e','#f8e6a8')}));sg.position.set(0,4.3,.9);g.add(sg);
+  [-1.4,1.4].forEach(function(s){cyl(.05,.05,.9,0x5a4430,s,4.05,.85,g,5)});
+  /* a burger on the counter */
+  var bn=new T.Mesh(new T.SphereGeometry(.28,10,8),M(0xd9a24a));bn.scale.set(1,.55,1);bn.position.set(-.7,1.6,.3);g.add(bn);
+  var pt=new T.Mesh(new T.CylinderGeometry(.27,.27,.1,10),M(0x5a3a24));pt.position.set(-.7,1.5,.3);g.add(pt);
+  rectObst(cx,cz,ry,3.2,2.0,.2);
+  var fp=front(cx,cz,ry,2.4);addPath(fp.x,fp.z,-43,-190,2.4);
+  var lp=front(cx,cz,ry,2.4,3.4);lamp(lp.x,lp.z);
+  var np=front(cx,cz,ry,.4,-2.7);
+  NPC_DEFS.push({id:'burt',name:'Burt',coat:0xd9362f,hat:'cap',hatColor:0xf4efe0,hair:0x4a2a1a,apron:0xf4efe0,pants:0x3a3a4a,skin:0xe3b896,scale:1.05,x:np.x,z:np.z,homeYaw:ry});
+}catch(e){LV.errBurger=String(e&&e.stack||e)}})();
+(function(){try{
+  var ax=CV.x+12,az=CV.z-4,mx=ax+2.4,mz=az+6.4;
+  NPC_DEFS.push({id:'maddie',name:'Maddie',coat:0xe9663a,hat:'none',hair:0x111114,longHair:0x111114,skirt:0x3a5a8a,bow:0xf2c14e,pants:0x3a3a4a,skin:0xc99a70,x:mx,z:mz,homeYaw:Math.atan2(ax-mx,az+6.8-mz)});
+}catch(e){LV.errMaddie=String(e&&e.stack||e)}})();
+var DAV={ok:false};
+(function(){try{
+  var oi=-1;DOORS.forEach(function(d,i){if(d.id==='odette')oi=i});
+  if(oi<0)throw new Error('no museum door');
+  var dd=DOORS[oi],ox=1000+oi*40;
+  NPC_DEFS.push({id:'davie',name:'Professor Davie',coat:0x6a4a3a,hat:'none',hair:0xd8d8d8,beard:0xd8d8d8,pants:0x3a3a42,skin:0xe3b896,x:ox+2.8,z:.6,homeYaw:-Math.PI/2,mx:dd.x,mz:dd.z+.5});
+  DAV.ok=true;
+}catch(e){LV.errDavie=String(e&&e.stack||e)}})();
+NPC_DEFS.push({id:'mayor',name:'Mayor Hattie',coat:0x7a2f5a,skirt:0x4a2a4a,hat:'none',hair:0x9a9a9a,longHair:0x9a9a9a,bow:0xf2c14e,pants:0x4a4038,skin:0xe3b896,x:0,z:-8,homeYaw:0});
+var MYR={ok:false};
+(function(){try{
+  var ki=-1;DOORS.forEach(function(d,i){if(d.id==='kai')ki=i});
+  if(ki<0)throw new Error('no sushi door');
+  var kd=DOORS[ki],ox=1000+ki*40,IWk=Math.max(8,Math.min(16,kd.w*1.15+2)),IDk=Math.max(7,Math.min(12,kd.d*1.25+1.5));
+  NPC_DEFS.push({id:'myron',name:'Myron',coat:0x6a8a4a,hat:'none',hair:0x3a2a1a,pants:0x3a3a4a,skin:0xe3b896,x:ox-IWk/4+.2+1.3,z:IDk/2-3.2,homeYaw:-Math.PI/2,mx:kd.x,mz:kd.z+.5});
+  MYR.ok=true;
+}catch(e){LV.errMyron=String(e&&e.stack||e)}})();
 /* creek water, banks and bridges */
 (function(){try{
   var n=CREEK.length;
@@ -2431,18 +2505,18 @@ var sfx={
 
 /* ---------- game state ---------- */
 var inv={herb:0,mint:0,plank:0,pebble:0,frog:0,kite:0,wool:0,berry:0,tonic:0,nails:0,note:0,banner:0,apple:0,hen:0,ore:0,rod:0,letter:0,lantern:0,mushroom:0,egg:0,lamb:0,wood:0,scrap:0,fish:0,flower:0,invite:0,pie:0,shoes:0};
-var INV_NAMES={herb:'Herbs',mint:'Mint',plank:'Planks',pebble:'Smooth stones',frog:'Frogs',kite:'Kite',wool:'Wool',berry:'Berries',tonic:'Tonic',nails:'Nails',note:'Note for Mira',banner:'Banner',apple:'Apples',hen:'Hens',ore:'Glow ore',rod:'Fishing rod',letter:'Letter for Garo',lantern:'Lanterns',mushroom:'Mushrooms',egg:'Eggs',lamb:'Lambs',wood:'Firewood',scrap:'Scrap iron',fish:'Fish',flower:'Moonflowers',invite:'Invitation',pie:'Apple pie',shoes:'Horseshoes'};
+var INV_NAMES={herb:'Herbs',mint:'Mint',plank:'Planks',pebble:'Smooth stones',frog:'Frogs',kite:'Kite',wool:'Wool',berry:'Berries',tonic:'Tonic',nails:'Nails',note:'Note for Chef Chrissy',banner:'Banner',apple:'Apples',hen:'Hens',ore:'Glow ore',rod:'Fishing rod',letter:'Letter for Dustin',lantern:'Lanterns',mushroom:'Mushrooms',egg:'Eggs',lamb:'Lambs',wood:'Firewood',scrap:'Scrap iron',fish:'Fish',flower:'Moonflowers',invite:'Invitation',pie:'Apple pie',shoes:'Horseshoes'};
 var SINGLE={letter:1,rod:1,invite:1,pie:1,shoes:1,kite:1,tonic:1,nails:1,note:1,banner:1};
 var coins=0,finale=false,started=false,ended=false,time=0,playTime=0,dusk=0,fireUntil=0,fireNext=0,endShown=false;
-var NPC_IDS=['wren','mira','tom','garo','lena','fern','bram','pip','tilda','hazel','ivo','rowan','odette','linus','horace','moss','willa','finn','juniper','sahar','marin','alden','hank','nell','posy','pruitt','dot','barnaby','ruth','edmund','ringmaster','poppy','zora','bobo','gus','annie','marta','fitz','clover','dill','gwen','tobias','sable','tito','kai','luna','maple','rio','dax','juno','kit','flint','pearl','dusty','copper','brine','coral','reef','wade','nia','basil','gino','marlow','dakota'],TOTAL=261,QS={};
+var NPC_IDS=['wren','mira','tom','garo','lena','fern','bram','pip','tilda','hazel','ivo','rowan','odette','linus','horace','moss','willa','finn','juniper','sahar','marin','alden','hank','nell','posy','pruitt','dot','barnaby','ruth','edmund','ringmaster','poppy','zora','bobo','gus','annie','marta','fitz','clover','dill','gwen','tobias','sable','tito','kai','luna','maple','rio','dax','juno','kit','flint','pearl','dusty','copper','brine','coral','reef','wade','nia','basil','gino','marlow','dakota','zach','burt','maddie','davie','mayor','myron'],TOTAL=279,QS={};
 NPC_IDS.forEach(function(id){QS[id]={i:0,s:'new',delivered:false,chat:0}});
 var QUEST={
   wren:[
-    {title:'A Letter for Garo',reward:25,kind:'deliver',item:'letter',to:'garo',
-      objective:'Carry the letter to Garo at the forge, east of the square.',readyObj:'Garo has the letter. Return to Elder Wren.',
-      offer:"Welcome to KotaLand, traveler. Tonight is our lantern fair, and a village this size runs on favors. I need someone with good legs to carry a letter to Garo the blacksmith. His forge is on the east side of the square. Would you?",
-      accepted:"Splendid. Garo is gruff, but he's honest. Here is the letter. Watch the minimap and follow the amber marker.",
-      remind:"The letter is for Garo. His forge is east of the square, past the lamp posts.",
+    {title:'A Letter for Dustin',reward:25,kind:'deliver',item:'letter',to:'garo',
+      objective:'Carry the letter to Dustin at the forge, east of the square.',readyObj:'Dustin has the letter. Return to Elder Wren.',
+      offer:"Welcome to KotaLand, traveler. Tonight is our lantern fair, and a village this size runs on favors. I need someone with good legs to carry a letter to Dustin the blacksmith. His forge is on the east side of the square. Would you?",
+      accepted:"Splendid. Dustin is gruff, but he's honest. Here is the letter. Watch the minimap and follow the amber marker.",
+      remind:"The letter is for Dustin. His forge is east of the square, past the lamp posts.",
       recv:"A letter from Elder Wren? She only writes when she wants something.",handText:'Hand over the letter',toast:'Letter delivered',
       recvDone:"Hm. Lantern hooks, is it? By the sparks, I'd forgotten! Tell her they'll be ready by dusk. Now, while you're here...",
       readyText:"You found him! And he'll mend the lantern hooks? Excellent. Here, a little something for your trouble.",
@@ -2466,25 +2540,25 @@ var QUEST={
   ],
   mira:[
     {title:'Apples for the Fair',reward:30,kind:'collect',item:'apple',n:5,
-      objective:'Gather apples from the orchard to the west.',readyObj:'You have enough apples. Take them to Mira.',
+      objective:'Gather apples from the orchard to the west.',readyObj:'You have enough apples. Take them to Chef Chrissy.',
       offer:"Oh, thank goodness. The fair starts at dusk and my apple pies have no apples! The wind knocked plenty down in the orchard, far to the west. Could you bring me five?",
       accepted:"Bless you! Look for the glowing light beams in the orchard. Five apples, that's all I need.",
       remind:"Five apples, dear. The orchard is out west, past the pond road.",
       readyText:"Five fine apples! These will make the best pies KotaLand has ever tasted.",
       doneText:"Take this for your trouble. And come find me after the fair, I'll save you a slice."},
     {title:'Wild Mushrooms',reward:40,kind:'collect',item:'mushroom',n:6,
-      objective:'Pick wild mushrooms in the shady forest to the northwest.',readyObj:'You have six mushrooms. Take them to Mira.',
+      objective:'Pick wild mushrooms in the shady forest to the northwest.',readyObj:'You have six mushrooms. Take them to Chef Chrissy.',
       offer:"My mushroom tarts are the talk of the village, but I'm completely out of wild mushrooms. They grow in the forest to the northwest, in the shade of the big trees. Could you pick six?",
       accepted:"Wonderful. Red caps with white spots, you can't miss them. And don't eat any on the way!",
       remind:"Six mushrooms from the forest, northwest of the village.",
       readyText:"Six beauties! The tarts will be perfect.",
       doneText:"Mushroom tarts, apple pies. This is going to be a feast."},
-    {title:'A Pie for Garo',reward:45,kind:'deliver',item:'pie',to:'garo',
-      objective:'Carry the warm pie to Garo at the forge, east of the square.',readyObj:'Garo has the pie. Return to Mira.',
-      offer:"Garo hasn't eaten all day, he's far too busy at the forge. I baked him an apple pie. Will you carry it over before it gets cold?",
+    {title:'A Pie for Dustin',reward:45,kind:'deliver',item:'pie',to:'garo',
+      objective:'Carry the warm pie to Dustin at the forge, east of the square.',readyObj:'Dustin has the pie. Return to Chef Chrissy.',
+      offer:"Dustin hasn't eaten all day, he's far too busy at the forge. I baked him an apple pie. Will you carry it over before it gets cold?",
       accepted:"Careful, it's still warm! He's east of the square, by the anvil.",
-      remind:"The pie is for Garo. His forge is east of the square.",
-      recv:"A pie? For me? Mira always knows when I've skipped lunch.",handText:'Hand over the pie',toast:'Pie delivered',
+      remind:"The pie is for Dustin. His forge is east of the square.",
+      recv:"A pie? For me? Chef Chrissy always knows when I've skipped lunch.",handText:'Hand over the pie',toast:'Pie delivered',
       recvDone:"Tell her I owe her one. Maybe two.",
       readyText:"He liked it? Good. That man works too hard.",
       doneText:"You've been wonderful. The whole village is eating well tonight."}
@@ -2514,26 +2588,26 @@ var QUEST={
   ],
   garo:[
     {title:'Glowstone Ore',reward:50,kind:'collect',item:'ore',n:4,
-      objective:'Mine glowing ore from the quarry in the east.',readyObj:'You have the ore. Take it to Garo.',
+      objective:'Mine glowing ore from the quarry in the east.',readyObj:'You have the ore. Take it to Dustin.',
       offer:"Forge is cold. I'm out of glowstone ore, and I can't mend a thing without it. There's a quarry far east of here. Four chunks should do it. Think you can fetch them?",
       accepted:"Good. Mind the loose rocks. The ore glows blue, you can't miss it.",
       remind:"Four chunks of glowstone, from the quarry to the east.",
       readyText:"Fine pieces. The forge will roar tonight. Here, you earned this.",
       doneText:"The lantern hooks are nearly done. Tell Wren to hang them high."},
     {title:'Scrap Iron',reward:55,kind:'collect',item:'scrap',n:5,
-      objective:'Search around the quarry for scrap iron.',readyObj:'You have five pieces of scrap. Take them to Garo.',
+      objective:'Search around the quarry for scrap iron.',readyObj:'You have five pieces of scrap. Take them to Dustin.',
       offer:"To finish the hooks I need scrap iron. Old tools, bent nails, that sort of thing. The miners left piles of it around the quarry. Bring me five good pieces.",
       accepted:"Don't cut yourself. Metal gleams in the grass near the cliffs.",
       remind:"Five bits of scrap, around the quarry out east.",
       readyText:"That will melt down nicely. Good, rusty, honest iron.",
       doneText:"These hooks will outlast the village."},
     {title:'Horseshoes for Tom',reward:50,kind:'deliver',item:'shoes',to:'tom',
-      objective:'Carry the horseshoes to Tom at his barn, northeast of the square.',readyObj:'Tom has the horseshoes. Return to Garo.',
+      objective:'Carry the horseshoes to Tom at his barn, northeast of the square.',readyObj:'Tom has the horseshoes. Return to Dustin.',
       offer:"I forged horseshoes for Tom's mare weeks ago and never delivered them. You know how it is. Would you take them to his barn?",
       accepted:"They're heavy. Don't drop them on your foot. Tom's barn is northeast of the square.",
       remind:"Horseshoes for Tom. His red barn is northeast of the square.",
       recv:"Horseshoes! About time. The mare has been walking on bare hooves.",handText:'Hand over the horseshoes',toast:'Horseshoes delivered',
-      recvDone:"Tell Garo he's a lifesaver.",
+      recvDone:"Tell Dustin he's a lifesaver.",
       readyText:"He was glad of them? Good, good. That's one less thing on my list.",
       doneText:"A smith's work is never done. But tonight, I rest."}
   ],
@@ -2568,11 +2642,11 @@ var QUEST={
       remind:"Six herbs, from along the creek that runs west of the square.",
       readyText:"Lovely and fresh. These will keep everyone well through the fair.",
       doneText:"You have a gentle hand. Come back if you can spare more time."},
-    {title:'A Tonic for Garo',reward:45,kind:'deliver',item:'tonic',to:'garo',
-      objective:'Carry the tonic to Garo at the forge, east of the square.',readyObj:'Garo has the tonic. Return to Fern.',
-      offer:"Garo burns his hands at the forge and never says a word about it. I've mixed a tonic for him. Would you take it over?",
+    {title:'A Tonic for Dustin',reward:45,kind:'deliver',item:'tonic',to:'garo',
+      objective:'Carry the tonic to Dustin at the forge, east of the square.',readyObj:'Dustin has the tonic. Return to Fern.',
+      offer:"Dustin burns his hands at the forge and never says a word about it. I've mixed a tonic for him. Would you take it over?",
       accepted:"Tell him to rub it in twice a day. He won't, but tell him anyway.",
-      remind:"The tonic is for Garo, at the forge east of the square.",
+      remind:"The tonic is for Dustin, at the forge east of the square.",
       recv:"Fern's tonic? That woman worries too much about me.",handText:'Hand over the tonic',toast:'Tonic delivered',
       recvDone:"Tell her it already feels better. Don't say I said so.",
       readyText:"He took it? Wonders never cease. Thank you.",
@@ -2626,10 +2700,10 @@ var QUEST={
       readyText:"My kite! It's got a little tear, but it still flies.",
       doneText:"Now I'm going to fly it over the whole square tonight."},
     {title:'A Secret Note',reward:45,kind:'deliver',item:'note',to:'mira',
-      objective:'Deliver Pip\'s note to Mira, west of the square.',readyObj:'Mira read the note. Return to Pip.',
-      offer:"I wrote Mira a note, but I'm too shy to give it to her. Could you do it for me? It's a secret.",
-      accepted:"Don't read it! Mira's house is west of the square.",
-      remind:"The note is for Mira, in the house west of the square.",
+      objective:'Deliver Pip\'s note to Chef Chrissy, west of the square.',readyObj:'Chef Chrissy read the note. Return to Pip.',
+      offer:"I wrote Chef Chrissy a note, but I'm too shy to give it to her. Could you do it for me? It's a secret.",
+      accepted:"Don't read it! Chef Chrissy's house is west of the square.",
+      remind:"The note is for Chef Chrissy, in the house west of the square.",
       recv:"A note from Pip? Let me see.",handText:'Hand over the note',toast:'Note delivered',
       recvDone:"It says \"Can I have a tart?\" Ha! Tell him yes, after the fair.",
       readyText:"She said yes?! Best day ever!",
@@ -2689,19 +2763,19 @@ QUEST.wren.push(
 QC('Elder Wren','Bells for the Hall',55,'bell',3,'Find three brass bells in the far north.',"The fair needs bells to ring in the evening, and ours rolled off the cart on the north road. Three brass bells, out toward the northern edge of the village. Would you look?","Follow the beams north. Brass catches the light.","Three brass bells, up in the far north.","They still ring true. Listen.","Now the hall will sing tonight."),
 QD('Elder Wren','A Scroll for Hazel',50,'scroll','hazel','Take the scroll to Hazel the beekeeper, far to the southeast.',"Hazel keeps bees at the edge of the village, far to the southeast. I have a scroll about the fair she should read. Could you take it to her?","It's a long walk. Look for her house on the minimap.","The scroll is for Hazel, at the beehives far southeast.","A scroll from Wren? Let me see.","Hand over the scroll","Scroll delivered","Honey for the whole fair, he asks. Of course. Tell him yes.","She said yes? Splendid.","Thank you. The village runs on kind feet like yours."));
 QUEST.mira.push(
-QC('Mira','Eggs for the Tarts',35,'egg',4,'Collect eggs from the southern pastures.',"Tarts need eggs, and my hens laid them out in the southern pastures instead of the coop. Four eggs, please, and don't crack them.","Walk carefully. Follow the beams south.","Four eggs from the southern pastures.","Not one cracked. You're a natural.","The batter is already whisked. Thank you."),
-QD('Mira','Pie for Hazel',45,'pie','hazel','Carry the apple pie to Hazel the beekeeper in the far southeast.',"Hazel always gives me honey for my tarts, and I never thank her properly. Would you take this pie to her? She lives by the beehives far to the southeast.","Keep it level. She'll know it's mine by the crust.","The pie is for Hazel, far southeast near the beehives.","A pie! From Mira! And it's still warm.","Hand over the pie","Pie delivered","Tell Mira the honey is hers whenever she wants it.","She liked it? Good. A kindness should travel.","You carry things well. Come by the bakery any time."));
+QC('Chef Chrissy','Eggs for the Tarts',35,'egg',4,'Collect eggs from the southern pastures.',"Tarts need eggs, and my hens laid them out in the southern pastures instead of the coop. Four eggs, please, and don't crack them.","Walk carefully. Follow the beams south.","Four eggs from the southern pastures.","Not one cracked. You're a natural.","The batter is already whisked. Thank you."),
+QD('Chef Chrissy','Pie for Hazel',45,'pie','hazel','Carry the apple pie to Hazel the beekeeper in the far southeast.',"Hazel always gives me honey for my tarts, and I never thank her properly. Would you take this pie to her? She lives by the beehives far to the southeast.","Keep it level. She'll know it's mine by the crust.","The pie is for Hazel, far southeast near the beehives.","A pie! From Chef Chrissy! And it's still warm.","Hand over the pie","Pie delivered","Tell Chef Chrissy the honey is hers whenever she wants it.","She liked it? Good. A kindness should travel.","You carry things well. Come by the bakery any time."));
 QUEST.tom.push(
 QC('Farmer Tom','Straw for the Scarecrow',35,'hay',5,'Gather straw bundles from the fields northeast of the barn.',"My scarecrow is half empty and the crows know it. Straw bundles are scattered in the fields northeast of my barn. Five should stuff him fat.","Follow the beams northeast. Watch for crows.","Five bundles of straw from the northeast fields.","Good yellow straw. The scarecrow will be proud.","He looks like a king now. Thanks."),
 QC('Farmer Tom','Turnip Harvest',45,'turnip',6,'Pull turnips from the southeastern fields.',"Harvest won't wait. Turnips are lying loose in the southeastern fields where the cart tipped. Six, if you please.","They're purple on top. Follow the beams southeast.","Six turnips from the southeastern fields.","Plump as pillows. The stew will be grand.","A fair day's work, friend."));
 QUEST.garo.push(
-QC('Garo','Coal for the Forge',55,'coal',5,'Find coal lumps at the foot of the eastern cliffs.',"Iron needs fire, fire needs coal. The black lumps lie at the foot of the eastern cliffs. Five of them.","Black as night. Look near the quarry.","Five lumps of coal near the quarry.","Heavy and dry. The forge will roar.","Now we're hot. Come back if you want a horseshoe."),
-QD('Garo','A Hammer for Bram',50,'hammer','bram','Carry the hammer to Bram the carpenter, north of the square.',"I forged Bram a new hammer and he's too busy to collect it. His workshop is north of the square. Take it to him, handle first.","Hold it by the handle. It's heavy.","The hammer is for Bram, at the workshop north of the square.","A Garo hammer! Feel that balance.","Hand over the hammer","Hammer delivered","Tell Garo I'll build him a shelf for it.","Did it please him? Good. I never ask.","A fine delivery. The forge thanks you."));
+QC('Dustin','Coal for the Forge',55,'coal',5,'Find coal lumps at the foot of the eastern cliffs.',"Iron needs fire, fire needs coal. The black lumps lie at the foot of the eastern cliffs. Five of them.","Black as night. Look near the quarry.","Five lumps of coal near the quarry.","Heavy and dry. The forge will roar.","Now we're hot. Come back if you want a horseshoe."),
+QD('Dustin','A Hammer for Bram',50,'hammer','bram','Carry the hammer to Bram the carpenter, north of the square.',"I forged Bram a new hammer and he's too busy to collect it. His workshop is north of the square. Take it to him, handle first.","Hold it by the handle. It's heavy.","The hammer is for Bram, at the workshop north of the square.","A Dustin hammer! Feel that balance.","Hand over the hammer","Hammer delivered","Tell Dustin I'll build him a shelf for it.","Did it please him? Good. I never ask.","A fine delivery. The forge thanks you."));
 QUEST.lena.push(
 QC('Lena','Creek Trout',55,'trout',4,'Catch four trout swimming in the creek.',"The pond fish are shy, but the creek trout are plump. They swim up and down the creek west of the square. Catch four. They're quick.","Wade in and chase them. They dash away when you get close, so corner them at the ends.","Four trout in the creek west of the square.","Look at them flap! Dinner is sorted.","I'll smoke some for the fair. Thank you."),
 QC('Lena','Pond Shells',40,'shell',5,'Collect pink shells along the pond shore.',"The children want shells for the fair, to hang as chimes. Pink ones wash up all around the pond. Five, please.","Walk the shore and look for pink. Follow the beams.","Five pink shells around the pond.","Pretty. They'll ring like tiny bells.","The chimes will sing in the breeze."));
 QUEST.fern.push(
-QC('Fern','Honeycomb for Salve',45,'comb',4,'Gather honeycomb near the beehives in the southeast.',"A good salve needs beeswax. Hazel's hives are far to the southeast, and fresh combs lie around them. Four pieces, please.","Be gentle, the bees are busy. Follow the beams southeast.","Four honeycombs near the beehives in the southeast.","Fragrant. This will make a fine salve.","Garo's hands will thank you, even if he won't."),
+QC('Fern','Honeycomb for Salve',45,'comb',4,'Gather honeycomb near the beehives in the southeast.',"A good salve needs beeswax. Hazel's hives are far to the southeast, and fresh combs lie around them. Four pieces, please.","Be gentle, the bees are busy. Follow the beams southeast.","Four honeycombs near the beehives in the southeast.","Fragrant. This will make a fine salve.","Dustin's hands will thank you, even if he won't."),
 QD('Fern','Syrup for Pip',40,'syrup','pip','Take the cough syrup to Pip, east of the square.',"Pip has a sniffle and is pretending he doesn't. I made him a syrup. His house is just east of the square. Would you take it?","Tell him it's sweet. He won't take it otherwise.","The syrup is for Pip, in the small house east of the square.","Is that medicine? I'm not sick. Achoo.","Hand over the syrup","Syrup delivered","Okay, okay. It's actually good. Tell Fern thanks.","He took it? I'm astonished.","You're a gentle messenger. Thank you."));
 QUEST.bram.push(
 QC('Bram','Rope for the Rafters',40,'rope',3,'Find three coils of rope in the northwest woods.',"Stage rafters need lashing. I left three coils of rope in the northwest woods when the rain came. Fetch them?","They're thick tan coils. Follow the beams northwest.","Three coils of rope, northwest woods.","Good hemp. Dry too, somehow.","That stage won't wobble now."),
@@ -2715,11 +2789,11 @@ QD('Tilda','A Scarf for Fern',40,'scarf','fern','Deliver the knitted scarf to Fe
 QUEST.hazel=[
 QC('Hazel','Wildflowers for the Bees',40,'blossom',6,'Pick pink wildflowers in the southwestern meadow.',"Hello, I'm Hazel, the beekeeper. My bees are restless because the flowers near the hives are gone. Pink blossoms still grow in the southwestern meadow. Six, please.","Follow the beams southwest.","Six pink blossoms from the southwestern meadow.","Smell that? The bees can too.","The hives are humming again."),
 QC('Hazel','Wood for the Smoker',45,'wood',4,'Gather dry sticks in the eastern woods.',"My hive smoker has gone cold. Dry sticks lie scattered in the eastern woods. Four will do.","Dry ones only. Follow the beams east.","Four dry sticks in the eastern woods.","Dry as a bone. The smoker will puff nicely.","Now I can work the hives safely. Thank you."),
-QD('Hazel','Honey for Mira',50,'jar','mira','Carry the honey jar to Mira at the bakery, west of the square.',"Mira's tarts need honey. I've filled a jar, the best of the season. Could you take it to her? Her house is west of the square.","Keep it upright. It's thick and golden.","The honey is for Mira, in the house west of the square.","Honey from Hazel! Just in time for the tarts.","Hand over the jar","Honey delivered","Tell Hazel the whole fair will taste of her.","She loved it? I always hope so.","Come back any time. There's always honey here.")];
+QD('Hazel','Honey for Chef Chrissy',50,'jar','mira','Carry the honey jar to Chef Chrissy at the bakery, west of the square.',"Chef Chrissy's tarts need honey. I've filled a jar, the best of the season. Could you take it to her? Her house is west of the square.","Keep it upright. It's thick and golden.","The honey is for Chef Chrissy, in the house west of the square.","Honey from Hazel! Just in time for the tarts.","Hand over the jar","Honey delivered","Tell Hazel the whole fair will taste of her.","She loved it? I always hope so.","Come back any time. There's always honey here.")];
 QUEST.ivo=[
 QC('Ivo','Floats and Corks',35,'cork',5,'Collect fishing floats along the creek banks.',"I'm Ivo. I fish the creek and the pond. My floats washed away in the last storm and they're along the creek banks now. Five, if you can.","Walk the creek and look near the water. Follow the beams.","Five floats along the creek banks.","Cork floats, still dry. Lovely.","A fisherman is nothing without floats. Thank you."),
 QC('Ivo','Trout for Supper',50,'trout',3,'Catch three more trout in the creek.',"The fair needs fish and my arms are tired. Three more trout from the creek, if you have the knack. They run toward the ends when chased.","Corner them at the end of the creek if they're quick.","Three trout from the creek.","Beautiful fish. They'll smoke up nicely.","I'll have them on the fire by evening."),
-QD('Ivo','Smoked Fish for Garo',45,'smoked','garo','Carry the smoked fish to Garo at the forge, east of the square.',"I smoked a fish for Garo. He keeps feeding me soup and I owe him. His forge is east of the square. Will you take it?","It smells strong. That's how you know it's good.","The smoked fish is for Garo, at the forge east of the square.","Smoked fish? From Ivo? Hm. It smells right.","Hand over the fish","Fish delivered","Tell Ivo we're even. For now.","Good. Soup's a fair trade.","You've got legs and a good heart.")];
+QD('Ivo','Smoked Fish for Dustin',45,'smoked','garo','Carry the smoked fish to Dustin at the forge, east of the square.',"I smoked a fish for Dustin. He keeps feeding me soup and I owe him. His forge is east of the square. Will you take it?","It smells strong. That's how you know it's good.","The smoked fish is for Dustin, at the forge east of the square.","Smoked fish? From Ivo? Hm. It smells right.","Hand over the fish","Fish delivered","Tell Ivo we're even. For now.","Good. Soup's a fair trade.","You've got legs and a good heart.")];
 QUEST.rowan=[
 QC('Rowan','The Lost Flute',45,'flute',1,"Find Rowan's silver flute in the southeast corner.","I'm Rowan, and I play at the fair. But my flute fell off my pack somewhere in the southeast corner of the village. Without it, there's no music tonight.","Follow the beam southeast. It's small and silver.","My silver flute, in the southeast corner.","My flute. Listen. Perfect. Thank you.","Tonight you'll hear it across the square."),
 QC('Rowan','Songbooks',50,'songbook',3,"Collect Rowan's songbooks scattered around the village.","I also lost my songbooks, three of them, scattered out toward the edges of the village. I can't remember the words without them.","Follow the beams. They're purple with cream pages.","Three songbooks, scattered toward the edges of the village.","All three. Now I remember every verse.","I'll dedicate the first song to you."),
@@ -2756,17 +2830,17 @@ QD('Elder Wren','Books for the Library',45,'tome','linus','Carry the donated boo
 QD('Elder Wren','A Key for the Museum',45,'key','odette','Take the museum key to Odette, east of the square.',"Odette needs the key to the museum cases. I've kept it in my desk for years. Please take it to her. The museum is just east of the square.","Don't lose it. It's the only copy.","The key is for Odette, at the museum east of the square.","The cases key at last. Thank goodness.","Hand over the key","Key delivered","Tell Wren the exhibits will open at dusk.","She has it now? Good.","A village is the things it keeps. Thank you."),
 QCR('Elder Wren','Ribbons for the Fair',50,'ribbon',5,'iNW',"Collect red ribbons from {r}.","The fair wants ribbons on every post and lantern. Red ones blew off the line in {r}. Could you gather five?","Follow the beams toward {r}.","Five red ribbons from {r}.","Bright as ever. The square will look wonderful.","Now every post has a bow. Thank you."));
 QUEST.mira.push(
-QCR('Mira','Cinnamon Bark',40,'cinnamon',4,'iSE',"Find cinnamon sticks in {r}.","A trader left cinnamon sticks in {r} when his cart broke down. They'd make my tarts sing. Four, please.","Follow the beams toward {r}. They smell wonderful.","Four cinnamon sticks from {r}.","Smell that. Autumn in a stick.","These will perfume the whole bakery."),
-QD('Mira','Cake for Horace',45,'cake','horace','Carry the cake to Horace at the clock tower.',"Horace forgets to eat when the clock is acting up. Take this cake to him at the clock tower, northeast of the square.","Careful with the icing.","The cake is for Horace, at the clock tower northeast of the square.","A cake? Is it that late? I haven't eaten since noon.","Hand over the cake","Cake delivered","Tell Mira the clock owes her a chime.","He ate it? Good.","You keep the time and the village fed."),
-QCR('Mira','Jam Berries',45,'berry',5,'iS',"Pick dark berries in {r}.","I'm making jam for the fair, and berries are growing wild in {r}. Five, please.","Follow the beams toward {r}.","Five berries from {r}.","Sweet and sharp. Perfect for jam.","The whole kitchen smells like jam."));
+QCR('Chef Chrissy','Cinnamon Bark',40,'cinnamon',4,'iSE',"Find cinnamon sticks in {r}.","A trader left cinnamon sticks in {r} when his cart broke down. They'd make my tarts sing. Four, please.","Follow the beams toward {r}. They smell wonderful.","Four cinnamon sticks from {r}.","Smell that. Autumn in a stick.","These will perfume the whole bakery."),
+QD('Chef Chrissy','Cake for Horace',45,'cake','horace','Carry the cake to Horace at the clock tower.',"Horace forgets to eat when the clock is acting up. Take this cake to him at the clock tower, northeast of the square.","Careful with the icing.","The cake is for Horace, at the clock tower northeast of the square.","A cake? Is it that late? I haven't eaten since noon.","Hand over the cake","Cake delivered","Tell Chef Chrissy the clock owes her a chime.","He ate it? Good.","You keep the time and the village fed."),
+QCR('Chef Chrissy','Jam Berries',45,'berry',5,'iS',"Pick dark berries in {r}.","I'm making jam for the fair, and berries are growing wild in {r}. Five, please.","Follow the beams toward {r}.","Five berries from {r}.","Sweet and sharp. Perfect for jam.","The whole kitchen smells like jam."));
 QUEST.tom.push(
 QCR('Farmer Tom','Pumpkin Patch',45,'pumpkin',4,'iNE',"Haul pumpkins from {r}.","The pumpkins ripened in {r}, and my back won't stand the carrying. Four of them, if you're strong.","Follow the beams toward {r}.","Four pumpkins from {r}.","Fat and orange. They'll carve beautifully.","Pumpkin soup tonight."),
 QD('Farmer Tom','Milk for Fern',40,'milk','fern','Take the milk jug to Fern, south of the square.',"Fern needs fresh milk for her tonics. Take this jug to her house south of the square. Don't shake it.","Walk slowly. Spilled milk is spilled money.","The milk is for Fern, in the house south of the square.","Fresh milk. Wonderful. It makes the tonic gentler.","Hand over the milk","Milk delivered","Tell Tom his cows are the best in the valley.","She took it? Fine.","Fresh is best. Thank you."),
 QCR('Farmer Tom','Hens on the Loose',50,'hen',3,'S',"Catch the hens that escaped to {r}.","Some of my hens have wandered all the way to {r}. They've got ideas. Catch three.","Follow the beams toward {r}. They run when you get close.","Three hens out in {r}.","Cluck cluck. Home safe.","The coop is quiet again. Thank you."));
 QUEST.garo.push(
-QCR('Garo','Brass Cogs',55,'cog',4,'iE',"Find brass cogs scattered in {r}.","Old machinery is rusting away in {r}. I can reforge brass cogs into anything. Four should do.","Follow the beams toward {r}.","Four brass cogs from {r}.","Still good brass. The forge will take them.","Good metal makes good work."),
-QCR('Garo','Gold Flakes',60,'nugget',4,'E',"Find gold nuggets in {r}.","Rumor says there are gold nuggets lying around in {r}. A tiny bit for inlay work. Four will do.","Follow the beams toward {r}.","Four gold nuggets from {r}.","Real gold. Hm. Nice.","The finest inlay in the valley, thanks to you."),
-QD('Garo','An Iron Bar for Bram',50,'ironbar','bram','Carry the iron bar to Bram, north of the square.',"Bram wants iron for his brackets. This bar is already cut to length. Take it to his workshop north of the square.","It's heavy. Go slow.","The iron bar is for Bram, north of the square.","Garo's iron. Always straight.","Hand over the bar","Iron bar delivered","Tell Garo he's a good smith.","Delivered? Good. I'm busy.","Hands that carry iron are hands I trust."));
+QCR('Dustin','Brass Cogs',55,'cog',4,'iE',"Find brass cogs scattered in {r}.","Old machinery is rusting away in {r}. I can reforge brass cogs into anything. Four should do.","Follow the beams toward {r}.","Four brass cogs from {r}.","Still good brass. The forge will take them.","Good metal makes good work."),
+QCR('Dustin','Gold Flakes',60,'nugget',4,'E',"Find gold nuggets in {r}.","Rumor says there are gold nuggets lying around in {r}. A tiny bit for inlay work. Four will do.","Follow the beams toward {r}.","Four gold nuggets from {r}.","Real gold. Hm. Nice.","The finest inlay in the valley, thanks to you."),
+QD('Dustin','An Iron Bar for Bram',50,'ironbar','bram','Carry the iron bar to Bram, north of the square.',"Bram wants iron for his brackets. This bar is already cut to length. Take it to his workshop north of the square.","It's heavy. Go slow.","The iron bar is for Bram, north of the square.","Dustin's iron. Always straight.","Hand over the bar","Iron bar delivered","Tell Dustin he's a good smith.","Delivered? Good. I'm busy.","Hands that carry iron are hands I trust."));
 QUEST.lena.push(
 QCR('Lena','Driftwood',40,'driftwood',4,'iSW',"Collect pale driftwood from {r}.","Driftwood floats make the best fishing floats, and the creek dropped some off in {r}. Four pieces.","Follow the beams toward {r}.","Four pieces of driftwood from {r}.","Weathered and light. Perfect.","I'll carve them tonight."),
 QD('Lena','Fish Pie for Ivo',45,'fishpie','ivo','Take the fish pie to Ivo in the far southwest.',"I baked Ivo a fish pie. He lives alone in the far southwest near the water. Would you take it?","Use the minimap. His house is far southwest.","The fish pie is for Ivo, far southwest.","A pie? From Lena? I'll have it with tea.","Hand over the pie","Pie delivered","Tell Lena the fish agree it's the best pie.","Good. He's too thin.","A kind errand. Thank you."),
@@ -2793,7 +2867,7 @@ QCR('Hazel','Lavender',45,'lavender',6,'S',"Pick lavender in {r}.","Lavender hon
 QD('Hazel','Honey Cake for Rowan',45,'honeycake','rowan','Take the honey cake to Rowan, far west.',"Rowan plays at the fair, and musicians need sweets. Take this honey cake to him far to the west.","It's soft. Don't squeeze.","The honey cake is for Rowan, far west.","Honey cake? Hazel's honey cake? I'll play twice as well.","Hand over the cake","Cake delivered","Tell Hazel there's a song coming for her.","He liked it? I knew.","Thank you for walking so far."));
 QUEST.ivo.push(
 QCR('Ivo','River Reeds',40,'reed',5,'W',"Cut reeds from {r}.","I weave my own creels from river reeds. The good ones are in {r}. Five, please.","Follow the beams toward {r}.","Five reeds from {r}.","Long and green. They'll weave well.","A good creel by morning."),
-QD('Ivo','Pike for Mira',45,'pike','mira','Carry the pike to Mira at the bakery.',"I caught a fine pike and Mira's the best cook I know. Take it to her house, west of the square.","Keep it wet if you can.","The pike is for Mira, in the house west of the square.","A pike. Oh, I'll make a pie.","Hand over the pike","Pike delivered","Tell Ivo I'll save him a slice.","She took it? Good.","Fresh fish makes a fair day."),
+QD('Ivo','Pike for Chef Chrissy',45,'pike','mira','Carry the pike to Chef Chrissy at the bakery.',"I caught a fine pike and Chef Chrissy's the best cook I know. Take it to her house, west of the square.","Keep it wet if you can.","The pike is for Chef Chrissy, in the house west of the square.","A pike. Oh, I'll make a pie.","Hand over the pike","Pike delivered","Tell Ivo I'll save him a slice.","She took it? Good.","Fresh fish makes a fair day."),
 QCR('Ivo','Lost Lures',45,'lure',4,'SE',"Find lost lures in {r}.","I lost four lures when the creek jumped its banks, and the current carried them to {r}. Fetch them?","Follow the beams toward {r}.","Four lures from {r}.","My lucky red lure. Thank you.","The fish won't know what hit them."));
 QUEST.rowan.push(
 QCR('Rowan','Fiddle Strings',45,'string',4,'N',"Find fiddle strings in {r}.","I strung my fiddle with spare strings and then lost the rest in {r}. Four are out there.","Follow the beams toward {r}.","Four fiddle strings from {r}.","Tight and true. Listen.","A fiddle that sings again."),
@@ -2816,7 +2890,7 @@ QD('Linus','A Catalogue for Odette',50,'catalogue','odette','Carry the finished 
 QUEST.horace=[
 QCR('Horace','Spare Springs',50,'spring',4,'iE',"Find clock springs in {r}.","Hello, I'm Horace, keeper of the clock tower. The mainspring broke, and spare springs lie around the old mill in {r}. Four, please.","Follow the beams toward {r}.","Four springs from {r}.","Springy and true. Now the clock can tick.","The tower hums again."),
 QCR('Horace','Gears for the Tower',55,'cog',4,'N',"Find brass gears in {r}.","The clock mechanism lost its gears. Some spare ones are lying out in {r}. Four of them.","Follow the beams toward {r}.","Four brass gears from {r}.","Clean brass. The mechanism will love these.","The hands will keep time again."),
-QD('Horace','Oil for Garo',40,'oil','garo','Carry the oil can to Garo at the forge.',"Garo lent me his best oil for the mechanism, and I have a can to return. Take it to his forge, east of the square.","It leaks. Hold it upright.","The oil is for Garo, at the forge east of the square.","My oil. Good. Is it empty?","Hand over the oil","Oil delivered","Tell Horace he owes me one.","He took it? Good.","You carry oil better than most."),
+QD('Horace','Oil for Dustin',40,'oil','garo','Carry the oil can to Dustin at the forge.',"Dustin lent me his best oil for the mechanism, and I have a can to return. Take it to his forge, east of the square.","It leaks. Hold it upright.","The oil is for Dustin, at the forge east of the square.","My oil. Good. Is it empty?","Hand over the oil","Oil delivered","Tell Horace he owes me one.","He took it? Good.","You carry oil better than most."),
 QCR('Horace','The Pendulum Weight',60,'weight',1,'E',"Find the pendulum weight in {r}.","The great pendulum weight fell off the cart in {r}. It's heavy and dull brass. Please, I can't keep time without it.","Follow the beam toward {r}.","The pendulum weight in {r}.","There it is. Heavy, as promised.","Now the clock keeps honest time."),
 QD('Horace','An Alarm for Pip',35,'alarm','pip','Take the little alarm bell to Pip.',"Pip is always late for his lessons. I built him an alarm bell. Take it to his house, east of the square.","Don't ring it.","The alarm bell is for Pip, east of the square.","An alarm? For me? It's loud! It's great!","Hand over the bell","Bell delivered","Tell Horace I'll be early. Maybe.","He loved it? Good.","Good. Another soul on time."),
 QCR('Horace','Chime Bells',55,'bell',3,'W',"Find bronze chime bells in {r}.","The chime bells for the fair lie scattered in {r}. Three are enough for the tower.","Follow the beams toward {r}.","Three chime bells from {r}.","They ring clean. Listen.","Now the whole village will hear the hour.")];
@@ -2839,7 +2913,7 @@ inv.board=0;INV_NAMES.board='Boards';ITEM_MK.board=mkPlank;
 function QCD(who,title,reward,item,n,obj,offer,acc,rem,ready,done){return QC(who,title,reward,item,n,obj,offer,acc,rem,ready,done)}
 QUEST.moss=[
 QCR('Moss','Seasoned Logs',45,'wood',5,'F',"Gather dry logs from {r}.","Hello, stranger. I'm Moss. I cut trees, and a storm scattered my woodpile all over {r}. Five dry logs would set me right.","Follow the beams. They're all around {r}.","Five logs in {r}.","Dry and straight. Good oak.","The woodpile is whole again. Thank you."),
-QD('Moss','A Whetstone for Garo',55,'whetstone','garo','Carry the whetstone to Garo at the forge, east of the square.',"Garo made my axe, and he left his whetstone here last season. It's a long way to the forge, east of the square. Would you carry it back?","Take the village paths. It's a long walk.","The whetstone is for Garo, at the forge east of the square.","My whetstone. Moss kept it all this time?","Hand over the whetstone","Whetstone delivered","Tell Moss the axe is fine as long as he sharpens it.","Good. A stone for a smith.","Long road. Thank you."),
+QD('Moss','A Whetstone for Dustin',55,'whetstone','garo','Carry the whetstone to Dustin at the forge, east of the square.',"Dustin made my axe, and he left his whetstone here last season. It's a long way to the forge, east of the square. Would you carry it back?","Take the village paths. It's a long walk.","The whetstone is for Dustin, at the forge east of the square.","My whetstone. Moss kept it all this time?","Hand over the whetstone","Whetstone delivered","Tell Moss the axe is fine as long as he sharpens it.","Good. A stone for a smith.","Long road. Thank you."),
 QCR('Moss','Wild Honey',50,'comb',3,'F',"Find honeycomb in {r}.","Wild bees nest in the hollow trees of {r}. Three combs would sweeten my winter.","Follow the beams. Don't mind the bees.","Three honeycombs in {r}.","Golden. Careful of the stings.","Honey for the whole winter.")];
 QUEST.willa=[
 QCR('Willa','Glowcaps',50,'mushroom',6,'F',"Pick glowcap mushrooms in {r}.","I'm Willa. They call me the forest witch, and yes, that's my cauldron bubbling out front. My brew needs glowcap mushrooms from deep in {r}. Six, please.","Follow the beams. Don't eat them raw.","Six mushrooms in {r}.","They glow even in daylight. Perfect.","The brew will glow tonight. Thank you."),
@@ -2905,7 +2979,7 @@ inv.crab=0;INV_NAMES.crab='Fresh crab';SINGLE.crab=1;SINGLE.bottle=1;
 QUEST.marin=[
 QCR('Marin','Starfish',40,'starfish',5,'B',"Collect starfish washed up on {r}.","Hello there! I'm Marin. I look after the beach and the boats. The tide left starfish all along {r}, and the little ones need to go back in the sea. Five of them, please.","Follow the beams along {r}. They're orange.","Five starfish on {r}.","Back to the sea they go. Thank you.","The tide pools will be full again."),
 QCR('Marin','Message in a Bottle',45,'bottle',1,'B',"Find the green bottle somewhere on {r}.","A bottle washed up on {r} with a message inside, and then a gull ran off with it. It's green glass with a cork. Could you find it?","Follow the beam along {r}.","The green bottle on {r}.","There's a letter inside! From a sailor far away. Wonderful.","I'll write back and toss it in the waves."),
-QD('Marin','Fresh Crab for Mira',50,'crab','mira','Carry the crab to Mira at the bakery, west of the square.',"I caught a big crab this morning, and Mira makes the best chowder. Take it to her, west of the square, a long walk from the beach. Keep it in the pot.","The lid is tight. Don't peek.","The crab is for Mira, in the house west of the square.","A crab! Fresh from the sea. I'll make chowder.","Hand over the crab","Crab delivered","Tell Marin the chowder is hers whenever she visits.","Chowder tonight! Wonderful.","A long walk with a crab. You're a good friend.")];
+QD('Marin','Fresh Crab for Chef Chrissy',50,'crab','mira','Carry the crab to Chef Chrissy at the bakery, west of the square.',"I caught a big crab this morning, and Chef Chrissy makes the best chowder. Take it to her, west of the square, a long walk from the beach. Keep it in the pot.","The lid is tight. Don't peek.","The crab is for Chef Chrissy, in the house west of the square.","A crab! Fresh from the sea. I'll make chowder.","Hand over the crab","Crab delivered","Tell Marin the chowder is hers whenever she visits.","Chowder tonight! Wonderful.","A long walk with a crab. You're a good friend.")];
 CHAT.marin=["The tide is my clock.","Come back at sunset. The whole sea goes gold."];
 FINALE.marin="Lanterns on the sand. The sea is glowing.";
 /* ---- Westhaven: eight new villagers ---- */
@@ -2931,7 +3005,7 @@ QD('Dr. Nell','Tonic for Tilda',55,'wtonic','tilda',"Carry the tonic to Tilda th
 QUEST.posy=[
 QCR('Posy','Wild Roses',45,'rose',6,'R',"Pick wild roses blooming along {r}.","Welcome to my shop! I'm Posy. Wild roses bloom along {r}, and the shop is nearly out. Could you pick six?","Follow the beams along {r}. Mind the thorns.","Six wild roses along {r}.","What a perfect red! Thank you.","The shop smells wonderful again."),
 QCR('Posy','Sunflowers',40,'sunflower',4,'W',"Pick sunflowers growing across {r}.","Sunflowers are the happiest flower in the world. A few have bloomed across {r}. Four, please.","Follow the beams across {r}.","Four sunflowers in {r}.","Look how they glow!","The window display will be golden."),
-QD('Posy','A Bouquet for Mira',55,'bouquet','mira',"Carry the bouquet to Mira at the bakery, west of the village square.","It's Mira's birthday, and I made her a bouquet. She runs the bakery, west of the village square, a long walk east along the road. Please keep it fresh.","Hold it gently. The bakery is west of the village square.","The bouquet is for Mira, at the bakery west of the village square.","For me? It's beautiful. Who sent this?","Hand over the bouquet","Bouquet delivered","Tell Posy I'll bring her a cake.","Good. Flowers should never wait.","She loved them! Cake for everyone.")];
+QD('Posy','A Bouquet for Chef Chrissy',55,'bouquet','mira',"Carry the bouquet to Chef Chrissy at the bakery, west of the village square.","It's Chef Chrissy's birthday, and I made her a bouquet. She runs the bakery, west of the village square, a long walk east along the road. Please keep it fresh.","Hold it gently. The bakery is west of the village square.","The bouquet is for Chef Chrissy, at the bakery west of the village square.","For me? It's beautiful. Who sent this?","Hand over the bouquet","Bouquet delivered","Tell Posy I'll bring her a cake.","Good. Flowers should never wait.","She loved them! Cake for everyone.")];
 QUEST.pruitt=[
 QCR('Mayor Pruitt','Oil for the Road Lamps',45,'woil',4,'R',"Find the lamp oil flasks left along {r}.","I'm Mayor Pruitt. The lamps along the west road need oil, and the flasks were left somewhere along {r}. Four of them, if you please.","Follow the beams along {r}.","Four lamp oil flasks along {r}.","Splendid. The road will glow all night.","A well-lit road is a well-run town."),
 QD('Mayor Pruitt','A Relic for the Museum',65,'relic','odette',"Carry the clay relic to Odette at the museum, east of the village square.","Our farmers dug up this clay relic years ago. I'd like to loan it to the village museum. Odette runs it, east of the village square, a long walk along the road.","Don't drop it. The museum is east of the village square.","The relic is for Odette, at the museum east of the village square.","A relic from Westhaven? Wonderful!","Hand over the relic","Relic delivered","Tell the Mayor the museum will take good care of it.","Good. Culture belongs to everyone.","Thank you. Westhaven will be on the map.")];
@@ -2943,7 +3017,7 @@ QCR('Barnaby','Rope for the Rigging',45,'rope',3,'R',"Find coils of rope along {
 QD('Barnaby','A Sea Map for Marin',60,'seamap','marin',"Carry the sea map to Marin at the beach cottage on the east coast.","Marin keeps the boats on the east coast, and I drew her a map of the best fishing waters. It's a very long walk, all the way east across the village to the beach.","Follow the road east, past the village, to the sea.","The sea map is for Marin, at the beach cottage on the east coast.","A map! Barnaby's fishing spots? I'll be careful with this.","Hand over the map","Map delivered","Tell Barnaby I'll catch him a big one.","Good. The old sea dog will be pleased.","Marin will be at the sea every dawn.")];
 QUEST.ruth=[
 QCR('Ruth','Fresh Eggs',40,'weggs',6,'W',"Gather fresh eggs from {r}.","I'm Ruth. My hens lay wherever they please, mostly in the tall grass across {r}. Six fresh eggs would make a good start on the day.","Follow the beams across {r}.","Six eggs in {r}.","Still warm. Perfect.","Breakfast is saved!"),
-QD('Ruth','Pie for Garo',55,'wpie','garo',"Carry the apple pie to Garo at the forge, east of the village square.","I baked an apple pie for Garo the blacksmith. We trade pies for horseshoes. The forge is east of the village square, a long walk down the west road.","Keep it level. The forge is east of the square.","The pie is for Garo, at the forge east of the village square.","Ruth's apple pie! My favorite.","Hand over the pie","Pie delivered","Tell Ruth the horseshoes are ready.","Good. A warm pie makes the walk worthwhile.","Garo is a lucky man.")];
+QD('Ruth','Pie for Dustin',55,'wpie','garo',"Carry the apple pie to Dustin at the forge, east of the village square.","I baked an apple pie for Dustin the blacksmith. We trade pies for horseshoes. The forge is east of the village square, a long walk down the west road.","Keep it level. The forge is east of the square.","The pie is for Dustin, at the forge east of the village square.","Ruth's apple pie! My favorite.","Hand over the pie","Pie delivered","Tell Ruth the horseshoes are ready.","Good. A warm pie makes the walk worthwhile.","Dustin is a lucky man.")];
 CHAT.alden=["The road is long, but the Lord walks it with you.","Come in and rest whenever you like."];
 CHAT.hank=["If it can be fixed, I've got a part for it.","Measure twice, cut once."];
 CHAT.nell=["Drink water and rest. That's most of medicine.","Wash your hands. It's still the best advice."];
@@ -2959,7 +3033,7 @@ FINALE.posy="I brought flowers for every lantern.";
 FINALE.pruitt="A fine fair. A fine town. A fine road.";
 FINALE.dot="Lanterns! Can I hold one?";
 FINALE.barnaby="Lanterns on the water would be better. Still, lovely.";
-FINALE.ruth="I baked three pies for the fair. Don't tell Garo.";
+FINALE.ruth="I baked three pies for the fair. Don't tell Dustin.";
 /* ---- Edmund the ghost ---- */
 REG.G=[-72,124,'the meadows around the cemetery',36];
 inv.gflower=0;INV_NAMES.gflower='White lilies';GEN.gflower=['blossom',0xf6f6ee,0x4aa05a];ITEM_MK.gflower=function(){return mkGen(GEN.gflower)};
@@ -3151,11 +3225,11 @@ Object.keys(NEW_DEL14).forEach(function(k){inv[k]=0;INV_NAMES[k]=NEW_DEL14[k];SI
 QUEST.flint=[
 QC('Foreman Flint','Show Me Gold',60,'gold',5,"Mine five gold nuggets with a pick axe (Hank's Hardware, Westhaven) inside any of the three mines.","Welcome to Golden Ridge. Every miner here earns their place with a pick. Buy one from Hank's Hardware in Westhaven, go into any of the three mines, and bring me five gold nuggets.","Glowing veins on the walls. Swing the pick axe at them with E.","Five gold nuggets from the mines.","Fine, heavy nuggets. You've got the knack.","Welcome to the crew."),
 QCR('Foreman Flint','Lost Cart Cogs',55,'m_cog',5,'M',"Find the cart cogs that rolled across {r}.","A mine cart threw its wheels and the cogs rolled all over {r}. Five of them, and my ore carts run again.","Follow the beams across {r}.","Five cart cogs across {r}.","That's every cog. The carts will rattle like new.","Smooth rails ahead."),
-QD('Foreman Flint','Samples for the Forge',55,'m_samples','garo',"Take the ore samples to Garo at the forge.","I need a smith's opinion on this ore. Garo at the forge knows good metal when he sees it. Take these samples to him, would you?","Careful with them. Garo is at the forge in the village.","The ore samples are for Garo at the forge.","Hm. Good stuff, this. Tell Flint it's worth the trip.","Hand over the ore samples","Samples delivered","Tell Flint I'll take a fair amount of it.","Well? What did the smith say?","Flint grinned like a rich man.")];
+QD('Foreman Flint','Samples for the Forge',55,'m_samples','garo',"Take the ore samples to Dustin at the forge.","I need a smith's opinion on this ore. Dustin at the forge knows good metal when he sees it. Take these samples to him, would you?","Careful with them. Dustin is at the forge in the village.","The ore samples are for Dustin at the forge.","Hm. Good stuff, this. Tell Flint it's worth the trip.","Hand over the ore samples","Samples delivered","Tell Flint I'll take a fair amount of it.","Well? What did the smith say?","Flint grinned like a rich man.")];
 QUEST.pearl=[
 QCR('Pearl','Rope for the Shaft',45,'m_rope',4,'M',"Gather the rope coils lying around {r}.","I'm Pearl. I climb the deep shafts, and my rope coils went missing around {r}. Four of them, please. I can't work without a lifeline.","Follow the beams around {r}.","Four coils of rope around {r}.","Strong rope. I feel safer already.","Down the shaft I go."),
 QC('Pearl','Gold for a Gift',55,'gold',3,"Mine three gold nuggets with a pick axe inside the mines.","There's a ring I want to make for my sister, and it needs real gold. Three nuggets from the mines would do it. Mind the glow, and swing steady.","Glowing veins on the cave walls. Use your pick axe.","Three gold nuggets.","Look at that shine. She'll love it.","A ring fit for a queen."),
-QD('Pearl','A Golden Thank-You',50,'m_pouch','mira',"Carry the pouch of gold dust to Mira in the village.","Mira's tarts kept this whole crew going all winter. I scraped together a pouch of gold dust as thanks. Take it to her, please.","The pouch is light. Mira is in the village.","The gold dust pouch is for Mira, in the village.","Gold dust? For me? Oh, my tarts aren't worth that. I'll bake extra.","Hand over the pouch","Pouch delivered","Tell Pearl she'll get a tart every Friday.","Did Mira like her thank-you?","Pearl blushed to the roots of her hair.")];
+QD('Pearl','A Golden Thank-You',50,'m_pouch','mira',"Carry the pouch of gold dust to Chef Chrissy in the village.","Chef Chrissy's tarts kept this whole crew going all winter. I scraped together a pouch of gold dust as thanks. Take it to her, please.","The pouch is light. Chef Chrissy is in the village.","The gold dust pouch is for Chef Chrissy, in the village.","Gold dust? For me? Oh, my tarts aren't worth that. I'll bake extra.","Hand over the pouch","Pouch delivered","Tell Pearl she'll get a tart every Friday.","Did Chef Chrissy like her thank-you?","Pearl blushed to the roots of her hair.")];
 QUEST.dusty=[
 QCR('Dusty','Lantern Coal',45,'m_coal',6,'M',"Collect lantern coal scattered across {r}.","Dusty's the name, mining's the game. My lantern coal spilled out of a cart across {r}. Six lumps and the old lamp burns bright again.","Follow the beams across {r}.","Six lumps of lantern coal across {r}.","Dry and black. These'll burn a long time.","Bright as a morning sun."),
 QC('Dusty','Winter Savings',60,'gold',8,"Mine eight gold nuggets with a pick axe inside the mines.","Winter's long and my knees are older than the mountain. Eight good nuggets put in the jar, and I can rest by the fire all season. Would you mine them for an old man?","Swing the pick axe at the glowing veins. Deep Vein Mine has the richest ones.","Eight gold nuggets.","Ha! Fine nuggets. The jar's near full now.","My knees thank you."),
@@ -3172,31 +3246,31 @@ FINALE.flint="Lantern night! The whole crew's up to see it.";
 FINALE.pearl="Gold is nice. But look at those lanterns.";
 FINALE.dusty="Best night I've seen in years.";
 FINALE.copper="I can see the whole village glowing from up here.";
-/* ---- Captain Brine and Tidewick Isle ---- */
+/* ---- Captain Delay and Tidewick Isle ---- */
 REG.I=[ISL.x+6,ISL.z,'the island meadows',27,true];
 var NEW15={c_float:['Net floats',['torus',0xd9362f,0xf4efe0]],i_oil:['Lamp oil flasks',['pot',0xc9a050,0x3a3a40]],i_conch:['Conch shells',['shell',0xf2b8a0,0xf4efe0]],i_glass:['Sea glass',['gem',0x6ad8c8,0xe9fff8]],i_weight:['Diving weights',['weight',0x8a8680,0x3a3a40]],i_pearl:['Pearl oysters',['shell',0xe9e2d0,0xf4efe0]],i_coco:['Coconuts',['acorn',0x6a4a2a,0xf4efe0]],i_star:['Starfish',['star',0xf28ab0,0xf2c14e]],i_wood:['Driftwood',['stick',0xb8a58a,0x9a8a6a]]};
 Object.keys(NEW15).forEach(function(k){inv[k]=0;INV_NAMES[k]=NEW15[k][0];GEN[k]=NEW15[k][1];ITEM_MK[k]=function(){return mkGen(GEN[k])}});
 var NEW_DEL15={c_chart:'Sea charts',i_report:'Weather report',i_neck:'Shell necklace',i_pouch:'Pearl pouch',i_stew:'Pot of stew',i_order:'Taco order'};
 Object.keys(NEW_DEL15).forEach(function(k){inv[k]=0;INV_NAMES[k]=NEW_DEL15[k];SINGLE[k]=1});
 QUEST.brine=[
-QC('Captain Brine','Catch of the Day',55,'dfish',4,"Catch four fish on a deep sea trip. Talk to Captain Brine at the boat; you need a fishing rod.","Captain Brine, skipper of the Sea Breeze. My boat's at the pier. Bring a fishing rod from Hank's Hardware and I'll take you out. Catch me four good fish out there, and we'll call it a deal.","Talk to me at the boat and ask for deep sea fishing. Press E to cast and reel.","Four deep sea fish.","Fine fish! The market will pay well.","The sea likes you."),
-QCR('Captain Brine','Lost Net Floats',50,'c_float',5,'B',"Find the net floats washed up along {r}.","A storm tore my net floats loose and they washed up along {r}. Five of them, bright red and white. Could you gather them?","Follow the beams along {r}.","Five net floats along {r}.","Bright as ever. The net will float true.","Now the net won't sink."),
-QD('Captain Brine','Charts for Basil',55,'c_chart','basil',"Sail to Tidewick Isle and bring the sea charts to Basil, the lighthouse keeper.","Basil keeps the lighthouse on Tidewick Isle and needs my new sea charts. Ask me to sail to the isle, then take these to Basil. You'll find him by the lighthouse.","Ask me for a trip to Tidewick Isle. Basil lives by the lighthouse.","The charts are for Basil, the lighthouse keeper on Tidewick Isle.","New charts! The rocks west of here are marked at last.","Hand over the charts","Charts delivered","Tell Brine I'll keep the light bright.","Did Basil get the charts?","Brine saluted the horizon.")];
+QC('Captain Delay','Catch of the Day',55,'dfish',4,"Catch four fish on a deep sea trip. Talk to Captain Delay at the boat; you need a fishing rod.","Captain Delay, skipper of the Sea Breeze. My boat's at the pier. Bring a fishing rod from Hank's Hardware and I'll take you out. Catch me four good fish out there, and we'll call it a deal.","Talk to me at the boat and ask for deep sea fishing. Press E to cast and reel.","Four deep sea fish.","Fine fish! The market will pay well.","The sea likes you."),
+QCR('Captain Delay','Lost Net Floats',50,'c_float',5,'B',"Find the net floats washed up along {r}.","A storm tore my net floats loose and they washed up along {r}. Five of them, bright red and white. Could you gather them?","Follow the beams along {r}.","Five net floats along {r}.","Bright as ever. The net will float true.","Now the net won't sink."),
+QD('Captain Delay','Charts for Basil',55,'c_chart','basil',"Sail to Tidewick Isle and bring the sea charts to Basil, the lighthouse keeper.","Basil keeps the lighthouse on Tidewick Isle and needs my new sea charts. Ask me to sail to the isle, then take these to Basil. You'll find him by the lighthouse.","Ask me for a trip to Tidewick Isle. Basil lives by the lighthouse.","The charts are for Basil, the lighthouse keeper on Tidewick Isle.","New charts! The rocks west of here are marked at last.","Hand over the charts","Charts delivered","Tell Captain Delay I'll keep the light bright.","Did Basil get the charts?","Captain Delay saluted the horizon.")];
 QUEST.basil=[
 QCR('Basil','Lamp Oil',50,'i_oil',4,'I',"Gather the lamp oil flasks left around {r}.","I'm Basil, keeper of the Tidewick light. My oil flasks rolled all over {r} when the cart tipped. Four, please, or the light goes dark.","Follow the beams around {r}.","Four flasks of lamp oil around {r}.","Full flasks. The light will burn all night.","Ships will see us tonight."),
-QC('Basil','Fish for the Keeper',55,'dfish',3,"Catch three fish on a deep sea trip with Captain Brine.","Keeping a lighthouse is hungry work. Three fresh fish from the deep water would make a fine supper. Captain Brine can take you out.","Ask Captain Brine for deep sea fishing.","Three deep sea fish.","Fresh and heavy. Supper is saved.","A keeper eats well tonight."),
+QC('Basil','Fish for the Keeper',55,'dfish',3,"Catch three fish on a deep sea trip with Captain Delay.","Keeping a lighthouse is hungry work. Three fresh fish from the deep water would make a fine supper. Captain Delay can take you out.","Ask Captain Delay for deep sea fishing.","Three deep sea fish.","Fresh and heavy. Supper is saved.","A keeper eats well tonight."),
 QD('Basil','Weather Report for Wren',50,'i_report','wren',"Bring the weather report to Elder Wren, north of the village square.","I log the weather every day. A storm is rolling in for the fair, and Elder Wren should know. Sail back to the mainland and take this report to Elder Wren, north of the square.","Elder Wren is north of the square on the mainland.","The weather report is for Elder Wren, north of the village square.","A storm for the fair? Good to know. We'll tie everything down.","Hand over the report","Report delivered","Tell Basil thank you. We'll be ready.","Did the Elder get my report?","Basil watched the clouds with satisfaction.")];
 QUEST.coral=[
 QCR('Coral','Rare Conch Shells',45,'i_conch',5,'I',"Look for the pink conch shells scattered around {r}.","I'm Coral. I collect shells, and the best conchs washed up around {r}. Five of them, please. Mind the sand crabs.","Follow the beams around {r}.","Five conch shells around {r}.","Pink as sunrise. Beautiful.","My collection is complete."),
 QCR('Coral','Sea Glass',45,'i_glass',6,'I',"Find the pieces of sea glass lying around {r}.","I make necklaces from sea glass. Six teal pieces are lying around {r}, if you'd be so kind.","Follow the beams around {r}. They shimmer.","Six pieces of sea glass around {r}.","Smooth and green. These will gleam.","The necklace is taking shape."),
-QD('Coral','A Necklace for Mira',50,'i_neck','mira',"Sail back to the mainland and bring the shell necklace to Mira in the village.","I made a shell necklace for Mira, who bakes the village tarts. She once sent me a whole basket. Sail back and take it to her?","Mira is in the village on the mainland.","The necklace is for Mira, on the mainland.","A necklace of shells? From the island? Oh, it's lovely.","Hand over the necklace","Necklace delivered","Tell Coral I'll wear it to the fair.","Did Mira like the necklace?","Coral beamed like the tide.")];
+QD('Coral','A Necklace for Chef Chrissy',50,'i_neck','mira',"Sail back to the mainland and bring the shell necklace to Chef Chrissy in the village.","I made a shell necklace for Chef Chrissy, who bakes the village tarts. She once sent me a whole basket. Sail back and take it to her?","Chef Chrissy is in the village on the mainland.","The necklace is for Chef Chrissy, on the mainland.","A necklace of shells? From the island? Oh, it's lovely.","Hand over the necklace","Necklace delivered","Tell Coral I'll wear it to the fair.","Did Chef Chrissy like the necklace?","Coral beamed like the tide.")];
 QUEST.reef=[
 QCR('Reef','Lost Diving Weights',45,'i_weight',4,'I',"Find the diving weights dropped around {r}.","Reef here. I dive for pearls, and four of my diving weights washed ashore around {r}. Can you bring them back?","Follow the beams around {r}.","Four diving weights around {r}.","Heavy and true. Down I go.","The deep is calling."),
 QCR('Reef','Pearl Oysters',45,'i_pearl',5,'I',"Collect pearl oysters from around {r}.","The best pearl oysters wash up around {r} after a high tide. Five, please. I'll open them myself.","Follow the beams around {r}.","Five pearl oysters around {r}.","Heavy shells. There's a pearl or two in these.","Lucky shells."),
 QD('Reef','A Pearl for Coral',45,'i_pouch','coral',"Take the pouch of pearls to Coral on the island.","Coral wants pearls for her necklaces, and I found a few. Take this pouch to her, would you? She lives just across the plaza.","Coral lives near the plaza on the island.","The pearls are for Coral, on the island.","Pearls! Oh, they're perfect. Tell Reef thank you.","Hand over the pouch","Pouch delivered","Tell Reef I'll make him a bracelet.","Did Coral like the pearls?","Reef grinned like a sunrise.")];
 QUEST.wade=[
 QCR('Wade','Coconuts',45,'i_coco',5,'I',"Gather the fallen coconuts around {r}.","Wade, cook of the Galley. Coconut curry needs five coconuts, and the wind knocked them down around {r}. Can you gather them?","Follow the beams around {r}.","Five coconuts around {r}.","Hefty and fresh. Curry tonight.","The galley smells like paradise."),
-QC('Wade','Deep Sea Stew',60,'dfish',3,"Catch three fish on a deep sea trip with Captain Brine.","My famous stew needs deep sea fish, and three will feed the island. Captain Brine can take you out. Bring them back to my galley.","Ask Captain Brine for deep sea fishing.","Three deep sea fish.","Look at the size of these. The stew will be legendary.","The whole island will eat well."),
+QC('Wade','Deep Sea Stew',60,'dfish',3,"Catch three fish on a deep sea trip with Captain Delay.","My famous stew needs deep sea fish, and three will feed the island. Captain Delay can take you out. Bring them back to my galley.","Ask Captain Delay for deep sea fishing.","Three deep sea fish.","Look at the size of these. The stew will be legendary.","The whole island will eat well."),
 QD('Wade','Stew for Nia',45,'i_stew','nia',"Take the pot of stew to Nia, near the plaza.","Little Nia never eats lunch when she's playing. Take this pot of stew to her while it's hot, please.","Nia's cottage is on the island, near the plaza.","The stew is for Nia, on the island.","Stew! Is that for me? It smells so good.","Hand over the stew","Stew delivered","Tell Wade thank you. I ate it all.","Did Nia eat?","Wade smiled and stirred another pot.")];
 QUEST.nia=[
 QCR('Nia','Starfish',40,'i_star',5,'I',"Find the starfish scattered around {r}.","I'm Nia! I'm building a starfish garden, and five pink starfish are hiding around {r}. Can you find them?","Follow the beams around {r}.","Five starfish around {r}.","They're perfect! My garden will be the best.","The garden is complete."),
@@ -3225,15 +3299,15 @@ QCR('Gino','Fresh Basil',45,'p_basil',6,'P',"Gather the wild basil growing aroun
 QD('Gino','A Pizza for Elder Wren',50,'p_pizza','wren',"Carry the hot pizza box to Elder Wren, north of the village square.","Elder Wren works too hard and forgets to eat. Take this pizza to him while it's hot, north of the square. Don't peek!","Keep it level and walk quickly. Elder Wren is north of the square.","The pizza is for Elder Wren, north of the village square.","Pizza? From Gino? How thoughtful. I could use a break.","Hand over the pizza","Pizza delivered","Tell Gino it's the best thing I've eaten all week.","Did he like the pizza?","Gino kissed his fingers like a true chef.")];
 CHAT.gino=["Thin crust, hot oven, happy people.","Never put pineapple near my oven. I'm joking. Mostly."];
 FINALE.gino="Free pizza for lantern night!";
-/* ---- Keeper Marlow ---- */
+/* ---- Keeper Shane ---- */
 REG.H=[shoreX(-75)-13,-72,'the cliffs near the lighthouse',17,true];
 var NEW17={l_wick:['Lamp wicks',['spool',0xe9dcc2,0x8a6a48]],l_polish:['Brass polish tins',['pot',0xc9a050,0x8a6a2a]]};
 Object.keys(NEW17).forEach(function(k){inv[k]=0;INV_NAMES[k]=NEW17[k][0];GEN[k]=NEW17[k][1];ITEM_MK[k]=function(){return mkGen(GEN[k])}});
 inv.l_log=0;INV_NAMES.l_log='Weather log';SINGLE.l_log=1;
 QUEST.marlow=[
-QCR('Keeper Marlow','Lamp Wicks',45,'l_wick',5,'H',"Find the lamp wicks the wind blew across {r}.","Marlow, keeper of this light for thirty years. A gust took my box of lamp wicks and scattered them across {r}. Five, please. No wicks, no light.","Follow the beams across {r}.","Five lamp wicks across {r}.","Dry and clean. The lamp will burn all night.","The light is in good hands."),
-QCR('Keeper Marlow','Brass Polish',45,'l_polish',4,'H',"Gather the tins of brass polish lying around {r}.","The lamp's brass dulls in the salt air. My polish tins rolled around {r}. Four will do it.","Follow the beams around {r}.","Four tins of brass polish around {r}.","Shiny already. The whole lamp room will gleam.","Fit for a lighthouse."),
-QD('Keeper Marlow','Weather Log for Captain Brine',50,'l_log','brine',"Take the weather log to Captain Brine at the pier.","Every captain needs my weather log before heading out. Take this to Captain Brine, at the boat by the pier. And when you're done, climb up top. Best view in the village.","Captain Brine is at his boat by the pier.","The weather log is for Captain Brine, at the boat by the pier.","The log! Calm seas for three days. Marlow never misses.","Hand over the log","Log delivered","Tell Marlow the Sea Breeze sails tomorrow.","Did the Captain get my log?","Marlow nodded at the horizon.")];
+QCR('Keeper Shane','Lamp Wicks',45,'l_wick',5,'H',"Find the lamp wicks the wind blew across {r}.","Shane, keeper of this light for thirty years. A gust took my box of lamp wicks and scattered them across {r}. Five, please. No wicks, no light.","Follow the beams across {r}.","Five lamp wicks across {r}.","Dry and clean. The lamp will burn all night.","The light is in good hands."),
+QCR('Keeper Shane','Brass Polish',45,'l_polish',4,'H',"Gather the tins of brass polish lying around {r}.","The lamp's brass dulls in the salt air. My polish tins rolled around {r}. Four will do it.","Follow the beams around {r}.","Four tins of brass polish around {r}.","Shiny already. The whole lamp room will gleam.","Fit for a lighthouse."),
+QD('Keeper Shane','Weather Log for Captain Delay',50,'l_log','brine',"Take the weather log to Captain Delay at the pier.","Every captain needs my weather log before heading out. Take this to Captain Delay, at the boat by the pier. And when you're done, climb up top. Best view in the village.","Captain Delay is at his boat by the pier.","The weather log is for Captain Delay, at the boat by the pier.","The log! Calm seas for three days. Shane never misses.","Hand over the log","Log delivered","Tell Shane the Sea Breeze sails tomorrow.","Did the Captain get my log?","Shane nodded at the horizon.")];
 CHAT.marlow=["Climb the stairs and see the whole coast.","Thirty years, and I still look up at that lamp."];
 FINALE.marlow="The lamp is shining for the whole village tonight!";
 /* ---- Ms. Dakota's school ---- */
@@ -3248,6 +3322,67 @@ QD('Ms. Dakota','Report Cards for Elder Wren',55,'d_cards','wren',"Take the repo
 QD('Ms. Dakota','A Thank-You for Hank',50,'d_card','hank',"Take the class's thank-you card to Hank at the hardware store.","Hank donated lumber to fix the school's swings. The children made him a thank-you card. Take it to him at the hardware store, would you?","Hank is at the hardware store, west of the plaza.","The thank-you card is for Hank, at the hardware store.","A card from the children? Well, shucks. Tell them it was my pleasure.","Hand over the card","Card delivered","Tell the kids I'll fix more swings any time.","Did Hank like the card?","Ms. Dakota beamed at the news.")];
 CHAT.dakota=["Every child learns differently. That's what makes it fun.","The best lesson is the one they ask for."];
 FINALE.dakota="The children are dancing under the lanterns!";
+/* ---- Zach the Butcher's seafood market ---- */
+var NEW19={z_salt:['Sacks of sea salt',['pot',0xf4efe0,0x8a8a92]]};
+Object.keys(NEW19).forEach(function(k){inv[k]=0;INV_NAMES[k]=NEW19[k][0];GEN[k]=NEW19[k][1];ITEM_MK[k]=function(){return mkGen(GEN[k])}});
+inv.z_roast=0;INV_NAMES.z_roast='Roast for Chef Chrissy';SINGLE.z_roast=1;
+QUEST.zach=[
+QCR('Zach the Butcher','Sacks of Sea Salt',45,'z_salt',5,'L',"Find the sacks of sea salt that fell off the cart around {r}.","Welcome to Zach's Seafood Market! I'm Zach. Fresh fish keeps best packed in salt, but my delivery cart tipped and five sacks of sea salt rolled across {r}. Could you find them?","Follow the beams across {r}.","Five sacks of sea salt from {r}.","Dry and clean. Now the catch will keep all week.","You saved my morning."),
+QC('Zach the Butcher','Deep Sea Display',55,'dfish',2,"Bring Zach two deep sea fish. Captain Delay takes you out if you have a fishing rod.","A good market needs a showpiece. I want two big deep sea fish for the front crate, the kind only Captain Delay's boat can reach. Bring me two and the display is yours to admire.","Talk to Captain Delay at the pier. You need a fishing rod.","Two deep sea fish.","Look at the size of them. The crowd will gather.","A fine pair. Folks will talk about this display for weeks."),
+QD('Zach the Butcher','Roast for Chef Chrissy',50,'z_roast','mira','Carry the roast to Chef Chrissy at the bakery, west of the square.',"I'm a butcher as well as a fishmonger, and Chef Chrissy makes the best meat pies. I wrapped a roast for her. Her bakery is in the village west of the square, a long walk back down the trail.","Keep it cool. It's a long way.","The roast is for Chef Chrissy, in the house west of the square.","A roast from Zach? Oh, the pies tonight will be wonderful.","Hand over the roast","Roast delivered","Tell Zach I'll save him a slice.","She took it? Good.","Her pies are the pride of the village.")];
+CHAT.zach=["Fish is only good the day it's caught. I sell it fast.","Bring me your catch and I pay fair coin.","Butcher by trade, fishmonger by choice."];
+FINALE.zach="Fresh fish for the whole feast tonight, on the house!";
+/* ---- Burt, Maddie, Professor Davie ---- */
+var NEW20={bu_bun:['Sesame buns',['pumpkin',0xe8c27a,0xc8a05a]],bu_onion:['Onions',['turnip',0xf4efe0,0xc9a0d0]],
+  m_ticket:['Carnival tickets',['coin',0xd9362f,0xf4efe0]],
+  dv_bone:['Bone fragments',['fossil',0xe9e2cc,0xc8c0a8]],dv_brush:['Soft brushes',['stick',0xd9a24a,0x8a6a48]]};
+Object.keys(NEW20).forEach(function(k){inv[k]=0;INV_NAMES[k]=NEW20[k][0];GEN[k]=NEW20[k][1];ITEM_MK[k]=function(){return mkGen(GEN[k])}});
+inv.bu_burger=0;INV_NAMES.bu_burger='Burger for Fitz';SINGLE.bu_burger=1;
+inv.m_paint=0;INV_NAMES.m_paint='Paint for Poppy';SINGLE.m_paint=1;
+inv.dv_notes=0;INV_NAMES.dv_notes="Davie's field notes";SINGLE.dv_notes=1;
+inv.rfixed=0;INV_NAMES.rfixed='Repair receipt';SINGLE.rfixed=1;
+QUEST.burt=[
+QCR('Burt','Sesame Buns',45,'bu_bun',5,'L',"Find the sesame buns that tumbled off the cart around {r}.","Welcome to Burt's Burgers! I'm Burt. The bakery delivery tipped over and five sesame buns rolled across {r}. A burger without a bun is just a sad patty. Could you find them?","Follow the beams across {r}.","Five sesame buns from {r}.","Perfect and still soft. The grill is ready.","You saved the lunch rush."),
+QCR('Burt','Fresh Onions',45,'bu_onion',4,'T',"Pick wild onions along {r}.","My onions ran out, and wild ones grow along {r}. Four will cover the whole week of burgers.","Follow the beams along {r}.","Four onions from {r}.","Sharp and fresh. These will sizzle nicely.","Now that's flavor."),
+QD('Burt','Lunch for Fitz',50,'bu_burger','fitz',"Take the burger to Fitz at the smithy.","Fitz never leaves the forge to eat, and he's skin and bone. Would you take him a hot burger? His smithy is across the square.","Keep it warm.","The burger is for Fitz, at the smithy.","A burger? Fresh off the cart? Bless Burt.","Hand over the burger","Burger delivered","Tell Burt I owe him one.","Did he eat it?","Burt grinned at the news.")];
+CHAT.burt=["Best burger north of the beach. Probably.","The secret is hot oil and patience."];
+FINALE.burt="Free burgers for everyone tonight!";
+QUEST.maddie=[
+QC('Maddie','Fix the Carousel',55,'rfixed',1,"Repair the broken carousel. Buy a wrench from Hank's hardware store in Westhaven, then use the control box. Then talk to Maddie.","Hi, I'm Maddie. This carousel has been out of order since the fair started, and the kids are so sad. Gears seized solid. If you could buy a wrench from Hank's hardware store in Westhaven and fix it at the control box, I'd be so grateful.","Hank's hardware store is in Westhaven. Fix the carousel at the control box beside it.","The carousel is fixed.","It's turning! The horses are moving again!","The kids will be so happy."),
+QCR('Maddie','Lost Tickets',45,'m_ticket',6,'V',"Find the carnival tickets that blew across {r}.","Now that the carousel runs, I need tickets, but a gust blew six of mine across {r}. Could you find them?","Follow the beams across {r}.","Six carnival tickets from {r}.","All six! The line can start.","Everyone gets a ride tonight."),
+QD('Maddie','Paint for Poppy',50,'m_paint','poppy',"Take the paint to Poppy at the carnival.","The horses need fresh paint, and Poppy has the brushes. Take this pot of paint to Poppy, would you? She's somewhere on the fairgrounds.","Poppy is on the fairgrounds.","The paint is for Poppy, at the carnival.","Paint for the horses? Maddie thinks of everything.","Hand over the paint","Paint delivered","Tell Maddie the horses will shine.","Did Poppy get it?","Maddie smiled. The horses will look brand new.")];
+CHAT.maddie=["Carousels are my favorite. They never go anywhere and everyone's happy.","I've worked this ride since I was little."];
+FINALE.maddie="The carousel is spinning under the lanterns!";
+QUEST.davie=[
+QCR('Professor Davie','Bone Fragments',50,'dv_bone',4,'N',"Collect the bone fragments scattered across {r}.","Professor Davie, paleontologist, delighted to meet you! My latest dig washed out, and four bone fragments are scattered across {r}. Could you gather them?","Follow the beams across {r}.","Four bone fragments from {r}.","Magnificent. A near-perfect set of vertebrae.","Science thanks you."),
+QCR('Professor Davie','Soft Brushes',45,'dv_brush',5,'E',"Find the soft brushes lost near {r}.","Cleaning fossils takes soft brushes, and mine got lost near {r}. Five, please. Stiff bristles destroy the finest specimens.","Follow the beams near {r}.","Five brushes from {r}.","Perfectly soft. The fossils will sparkle.","A scholar's best tools."),
+QD('Professor Davie','Field Notes for Linus',50,'dv_notes','linus',"Take the field notes to Linus at the library.","My field notes belong in the library archive. Linus keeps the shelves. Please take them to him, and keep them dry.","Linus is at the library.","The notes are for Linus, at the library.","Field notes from Davie? These will go on the shelf at once.","Hand over the notes","Notes delivered","Tell Davie they're in the catalogue.","Did Linus take them?","Davie nodded happily. Knowledge is safe.")];
+CHAT.davie=["Every bone tells a story if you listen.","The skeleton in the middle? Still a mystery.","The museum is the best classroom there is."];
+FINALE.davie="The whole museum is lit up tonight!";
+/* ---- Mayor Hattie: repaint the empty cottages ---- */
+inv.cpaint=0;INV_NAMES.cpaint='Cottages repainted';
+QUEST.mayor=[
+QC('Mayor Hattie','Fresh Coats',90,'cpaint',3,"Repaint 3 empty cottages with a brush and paint cans from Hank's hardware store. Press P beside one.","Look around the village, traveler. All those empty cottages, no one lives in them, and the paint is peeling. They make the whole place look run down before the fair. Orange squares on your minimap mark the ones that need paint. Repaint three of them, will you? Here is a brush and some paint cans to start.","Stand beside an empty cottage and press P. The orange squares on the minimap show where they are.","Three empty cottages repainted.","Three cottages already look so much better.","Much better already."),
+QC('Mayor Hattie','A Brighter Village',120,'cpaint',4,"Repaint 4 more empty cottages. Press P beside one.","Wonderful! But there are still so many sad, faded cottages. Four more, please. Pick cheerful colors.","Look for the orange squares on the minimap. Press P beside a cottage.","Four more empty cottages repainted.","The village is starting to glow.","Four more, and it shows."),
+QC('Mayor Hattie','Every Last Cottage',150,'cpaint',5,"Repaint 5 more empty cottages. Press P beside one.","One last push. Five more cottages and the village will look brand new for the lantern fair. Hank has all the paint you need.","Orange squares on the minimap mark the cottages left to paint.","Five more empty cottages repainted.","It looks like a postcard.","The whole village is bright. Thank you.")];
+CHAT.mayor=["A tidy village is a happy village.","Fresh paint changes everything."];
+FINALE.mayor="Every cottage is bright for the fair. Thank you!";
+function isEmptyCot(d){
+  if(!d.wm||!/^(Cottage|Cabin|Beach hut|Hut)$/.test(d.name||''))return false;
+  for(var i=0;i<NPC_DEFS.length;i++)if(NPC_DEFS[i].id===d.id)return false;
+  return true;
+}
+function emptyQuestOn(){return QS.mayor&&QS.mayor.s==='active'&&!qDone('mayor')}
+/* ---- Myron, eating sushi in Kai's shop ---- */
+var NEW22={my_wasabi:['Wasabi roots',['turnip',0x8ac06a,0x4a8a3a]],my_chop:['Chopsticks',['stick',0xd9a24a,0x8a6a48]]};
+Object.keys(NEW22).forEach(function(k){inv[k]=0;INV_NAMES[k]=NEW22[k][0];GEN[k]=NEW22[k][1];ITEM_MK[k]=function(){return mkGen(GEN[k])}});
+inv.my_review=0;INV_NAMES.my_review="Myron's review";SINGLE.my_review=1;
+QUEST.myron=[
+QCR('Myron','Wasabi Roots',45,'my_wasabi',4,'B',"Dig up the wild wasabi roots growing along {r}.","Mmm, don't mind me, I'm Myron, and I eat here every day. Kai's sushi is perfect, except he runs out of wasabi. Wild roots grow along {r}. Four of them would keep me happy.","Follow the beams along {r}.","Four wasabi roots from {r}.","Sharp and green. Now the sushi sings.","My sinuses thank you."),
+QCR('Myron','Lost Chopsticks',45,'my_chop',5,'B',"Find the chopsticks that washed across {r}.","I dropped a whole bundle of chopsticks along {r} when the wind came up. Five pairs. I can't eat sushi with a fork, I have standards.","Follow the beams across {r}.","Five chopsticks from {r}.","Perfect pairs. Dinner is saved.","You are a lifesaver."),
+QD('Myron','A Review for Odette',50,'my_review','odette',"Carry Myron's sushi review to Odette at the museum.","I wrote a five-star review of Kai's sushi. Odette keeps the village notices at the museum. Please take it to her so everyone can read it.","Odette is at the museum.","The review is for Odette, at the museum.","A review of Kai's sushi? It goes right on the notice board.","Hand over the review","Review delivered","Tell Myron it's pinned up.","Did she post it?","Myron grinned. Kai will blush.")];
+CHAT.myron=["Best sushi in the world. I've eaten enough to know.","Another plate, Kai!"];
+FINALE.myron="The sushi tonight is on me!";
 function qDone(id){return QS[id].i>=QUEST[id].length}
 /*SHOP*/
 function curQ(id){return QUEST[id][QS[id].i]}
@@ -3308,7 +3443,7 @@ function refresh(){
     var st=qStatus(n.id);
     n.markEl.className='mark '+(st==='new'?'':st);n.markEl.textContent=MARK[st];
     n.wave=(st==='new'||st==='ready');
-    n.tag.querySelector('.mark').style.display=finale?'none':'';
+    n.tag.querySelector('.mark').style.display=(finale||st==='done')?'none':'';
   });
   writeSave();
 }
@@ -3358,7 +3493,7 @@ function talk(n){
     if(id==='wren'){
       var left=NPC_IDS.filter(function(x){return x!=='wren'&&!qDone(x)}).map(function(x){return npcById(x).name});
       line=left.length?"Thank you for everything so far. "+left.join(', ')+(left.length>1?' still have':' still has')+" a few favors to ask before the fair.":"Every request is done. Come to the square tonight.";
-    }else{var arr=CHAT[id];line=arr[QS[id].chat++%arr.length]}
+    }else{line="Thank you for all your hard work and dedication. I need nothing else at the moment."}
     say(n,line,[{t:'Goodbye',f:closeDlg}]);
     return;
   }
@@ -3610,7 +3745,7 @@ function doHoe(s){
 var PAINTS=[['Sky blue',0x7fb2dc],['Sunny yellow',0xe8c85a],['Rose pink',0xd98aa0],['Mint green',0x8cc49a],['Lavender',0xa898d4],['Barn red',0xb4503c]];
 function paintHouse(d){
   var tgt={name:d.name||'House',x:d.x,z:d.z};
-  say(tgt,'Pick a color for this house.',PAINTS.map(function(p){return {t:p[0],f:function(){applyPaint(d,p[1]);closeDlg();inv.rpaint--;sfx.done();toast('Freshly painted!','good');refresh()}}}).concat([{t:'Never mind',f:closeDlg}]));
+  say(tgt,'Pick a color for this house.',PAINTS.map(function(p){return {t:p[0],f:function(){var fst=!d.painted&&isEmptyCot(d);applyPaint(d,p[1]);closeDlg();inv.rpaint--;sfx.done();if(fst){inv.cpaint=(inv.cpaint|0)+1;toast('Empty cottage repainted. Total: '+inv.cpaint,'good')}else toast('Freshly painted!','good');refresh()}}}).concat([{t:'Never mind',f:closeDlg}]));
 }
 function applyPaint(d,hex){d.painted=hex;if(d.wm)d.wm.material=M(hex)}
 window.addEventListener('keydown',function(e){if(e.code==='KeyJ'&&started&&!e.repeat&&!dlg.open&&inv.tnet>0)releaseJar();if(e.code==='KeyP'&&started&&!e.repeat&&!dlg.open&&nearPaint)paintHouse(nearPaint)});
@@ -3864,8 +3999,8 @@ talk=function(n){
   _talk2(n);
 };
 
-/* ---------- fishing boat, Captain Brine, trips to Tidewick Isle ---------- */
-inv.dfish=inv.dfish||0;INV_NAMES.dfish='Deep sea fish';IDESC.dfish='Fish caught on a deep sea trip with Captain Brine.';
+/* ---------- fishing boat, Captain Delay, trips to Tidewick Isle ---------- */
+inv.dfish=inv.dfish||0;INV_NAMES.dfish='Deep sea fish';IDESC.dfish='Fish caught on a deep sea trip with Captain Delay.';
 DF.out=false;
 var BT={where:'dock',obst:null};
 function brineN(){return npcById('brine')}
@@ -3903,12 +4038,12 @@ talk=function(n){
   if(n.id==='brine'&&!finale){
     var w=BT.where,ch=[];
     var needRod=function(){say(n,"No rod, no trip. I don't take empty-handed passengers. Hank sells fishing poles at the hardware store in Westhaven.",[{t:'Okay',f:closeDlg}])};
-    if(w!=='sea')ch.push({t:'Go deep sea fishing',f:function(){if(!(inv.tpole>0)){needRod();return}closeDlg();sail('sea','Out on the open water. Press E to cast. Talk to Captain Brine to head back.')}});
+    if(w!=='sea')ch.push({t:'Go deep sea fishing',f:function(){if(!(inv.tpole>0)){needRod();return}closeDlg();sail('sea','Out on the open water. Press E to cast. Talk to Captain Delay to head back.')}});
     if(w!=='isle')ch.push({t:'Sail to Tidewick Isle',f:function(){if(!(inv.tpole>0)){needRod();return}closeDlg();sail('isle','Welcome to Tidewick Isle.')}});
     if(w!=='dock')ch.push({t:'Sail back to the pier',f:function(){closeDlg();sail('dock','Back at the pier.')}});
     ch.push({t:'Talk about work',f:function(){closeDlg();_talk3(n)}});
     ch.push({t:'Goodbye',f:closeDlg});
-    say(n,w==='sea'?"Fish are biting. Cast your line whenever you like.":(w==='isle'?"Tidewick Isle. Quiet folk, good fish. Ready to go back whenever you are.":"Captain Brine of the Sea Breeze. Bring a fishing rod and I'll take you out for deep sea fishing, or across the water to Tidewick Isle."),ch);
+    say(n,w==='sea'?"Fish are biting. Cast your line whenever you like.":(w==='isle'?"Tidewick Isle. Quiet folk, good fish. Ready to go back whenever you are.":"Captain Delay of the Sea Breeze. Bring a fishing rod and I'll take you out for deep sea fishing, or across the water to Tidewick Isle."),ch);
     return;
   }
   _talk3(n);
@@ -3936,7 +4071,7 @@ function isleMini(){
   buildings.forEach(function(b){if(b.x>400){mc.save();mc.translate(X(b.x),Y(b.z));mc.rotate(-b.ry);mc.fillStyle='#8a6f5a';mc.fillRect(-b.w/2*K,-b.d/2*K,b.w*K,b.d*K);mc.restore()}});
   items.forEach(function(it){if(it.got||!it.beam.visible||it.g.position.x<400)return;mc.fillStyle='#ffe08a';mc.beginPath();mc.arc(X(it.g.position.x),Y(it.g.position.z),4,0,Math.PI*2);mc.fill()});
   npcs.forEach(function(n){
-    if(n.x<400||n.x>800)return;var st=finale?'done':qStatus(n.id);mc.fillStyle=STC[st];mc.strokeStyle='#10202a';mc.lineWidth=3;
+    if(n.x<400||n.x>800)return;var st=finale?'done':qStatus(n.id);if(st==='done')return;mc.fillStyle=STC[st];mc.strokeStyle='#10202a';mc.lineWidth=3;
     mc.beginPath();mc.arc(X(n.x),Y(n.z),8,0,Math.PI*2);mc.fill();mc.stroke();
   });
   mc.translate(X(inRoom?inRoom.d.x:player.pos.x),Y(inRoom?inRoom.d.z:player.pos.z));mc.rotate(Math.PI-player.yaw);
@@ -3979,7 +4114,7 @@ function updateGarden(dt){
 }
 function bedLabel(b){
   if(b.st===0)return inv.thoe>0?'Till the soil':'Need a hoe (Hank, Westhaven)';
-  if(b.st===1)return inv.rseed>0?'Plant seeds ('+inv.rseed+')':'Need seeds (Hank, Westhaven)';
+  if(b.st===1)return inv.rplant>0?'Plant a flower ('+inv.rplant+')':(inv.rseed>0?'Plant seeds ('+inv.rseed+')':'Need seeds (Hank) or plants (Posy)');
   if(b.st===2)return 'Growing... ('+Math.max(1,Math.ceil(b.t-time))+'s)';
   return 'Harvest';
 }
@@ -3988,11 +4123,13 @@ function doBed(b){
     if(!(inv.thoe>0)){toast('You need a hoe. Hank sells them at the hardware store in Westhaven.');return}
     gbSet(b,1);sfx.pick();var dc=new T.Color(0x8a6a48);for(var k=0;k<10;k++)emit(b.x+rr(-.5,.5),.3,b.z+rr(-.5,.5),rr(-1.5,1.5),rr(1.5,3),rr(-1.5,1.5),.7,dc);toast('You tilled the soil.');
   }else if(b.st===1){
-    if(!(inv.rseed>0)){toast('You need seeds. Hank sells seed packets in Westhaven.');return}
-    inv.rseed--;b.t=time+GROWT;gbSet(b,2);sfx.pick();showStats();toast('Planted. It will be ready in under a minute.');refresh();
+    if(!(inv.rseed>0)&&!(inv.rplant>0)){toast('You need seeds or plants. Hank sells seeds in Westhaven and Posy sells plants.');return}
+    if(b.c0==null)b.c0=b.col;
+    if(inv.rplant>0){inv.rplant--;b.pl=1;b.col=PCOL[inv.pkind|0]||0xe0507a}else{inv.rseed--;b.pl=0;b.col=b.c0}
+    b.t=time+GROWT;gbSet(b,2);sfx.pick();showStats();toast('Planted. It will be ready in under a minute.');refresh();
   }else if(b.st===2){toast('Still growing. Come back in '+Math.max(1,Math.ceil(b.t-time))+' seconds.')}
   else{
-    var pay=10+Math.floor(Math.random()*9);coins+=pay;inv.gharv++;if(Math.random()<.3)inv.rseed++;
+    var pay=(b.pl?18+Math.floor(Math.random()*11):10+Math.floor(Math.random()*9));b.pl=0;coins+=pay;inv.gharv++;if(Math.random()<.3)inv.rseed++;
     gbSet(b,0);sfx.done();sparkle(b.x,.9,b.z,0xffd36a);showStats();toast('Harvested! +'+pay+' coins','good');refresh();
   }
 }
@@ -4133,7 +4270,175 @@ talk=function(n){
   hd.lh={x:cx,z:cz,by:y+.13,rmin:3.7,rmax:4.8,hr:4.25,door:hd};
 }catch(e){LV.errTower=String(e&&e.stack||e)}})();
 
+/* ---------- seafood market: selling fish ---------- */
+var FISHP=5,DFISHP=12;
+var _talkZ=talk;
+talk=function(n){
+  if(n.id==='zach'&&!finale){
+    var f1=inv.fish|0,f2=inv.dfish|0;
+    var ch=[];
+    ch.push({t:f1>0?'Sell fish ('+f1+' x '+FISHP+' coins)':'Sell fish (you have none)',f:function(){
+      var a=inv.fish|0;if(!(a>0)){say(n,"No fish on you yet. Pick one up along the shore, or fish with a rod at the pond.",[{t:'Okay',f:closeDlg}]);return}
+      var pay=a*FISHP;inv.fish=0;coins+=pay;sfx.done();toast('Sold '+a+' fish for '+pay+' coins','good');refresh();
+      say(n,"Nice and fresh. "+pay+" coins for "+a+" fish.",[{t:'Thanks',f:closeDlg}])}});
+    ch.push({t:f2>0?'Sell deep sea fish ('+f2+' x '+DFISHP+' coins)':'Sell deep sea fish (you have none)',f:function(){
+      var a=inv.dfish|0;if(!(a>0)){say(n,"No deep sea fish? Captain Delay takes you out on the boat if you have a fishing rod.",[{t:'Okay',f:closeDlg}]);return}
+      var pay=a*DFISHP;inv.dfish=0;coins+=pay;sfx.done();toast('Sold '+a+' deep sea fish for '+pay+' coins','good');refresh();
+      say(n,"Now those are fish! "+pay+" coins for "+a+".",[{t:'Thanks',f:closeDlg}])}});
+    ch.push({t:'Chat about work',f:function(){closeDlg();_talkZ(n)}});
+    ch.push({t:'Goodbye',f:closeDlg});
+    say(n,"Zach's Seafood Market. I pay "+FISHP+" coins for a fish and "+DFISHP+" for a deep sea fish. Keep a few back, though. I may have errands for you.",ch);
+    return;
+  }
+  _talkZ(n);
+};
+
+/* ---------- background music ---------- */
+var MUS={bus:null,next:0,step:0,tm:null};
+var MCH=[[48,52,55,60],[45,52,57,60],[41,48,53,57],[43,50,55,59]];
+var MMEL=[76,-1,79,-1,76,74,-1,72, 72,-1,76,-1,81,79,-1,76, 77,-1,81,-1,79,77,-1,76, 74,-1,79,-1,77,76,74,-1];
+var MARP=[0,1,2,3,2,1,2,1];
+function mnote(m,t0,d,type,vol){
+  try{
+    var o=actx.createOscillator(),g=actx.createGain();
+    o.type=type;o.frequency.value=440*Math.pow(2,(m-69)/12);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.04);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+    o.connect(g);g.connect(MUS.bus);o.start(t0);o.stop(t0+d+.05);
+  }catch(e){}
+}
+function musicTick(){
+  if(!actx)return;
+  try{
+    if(actx.state==='suspended')actx.resume();
+    MUS.bus.gain.setTargetAtTime(muted?0:1,actx.currentTime,.15);
+    if(muted||document.hidden){MUS.next=Math.max(MUS.next,actx.currentTime+.1);return}
+    var ST=.36;
+    if(MUS.next<actx.currentTime)MUS.next=actx.currentTime+.1;
+    while(MUS.next<actx.currentTime+1.4){
+      var s=MUS.step%32,ci=Math.floor(s/8),ps=s%8,ch=MCH[ci],t=MUS.next;
+      if(ps===0){
+        ch.forEach(function(m){mnote(m,t,ST*8,'sine',.035)});
+        mnote(ch[0]-12,t,ST*4,'triangle',.07);
+      }
+      if(ps===4)mnote(ch[0]-12,t,ST*3,'triangle',.05);
+      mnote(ch[MARP[ps]]+12,t,.55,'triangle',.03);
+      var mm=MMEL[s];if(mm>0)mnote(mm,t,.9,'sine',.065);
+      MUS.next+=ST;MUS.step++;
+    }
+  }catch(e){}
+}
+function startMusic(){
+  try{
+    if(!actx||MUS.tm)return;
+    MUS.bus=actx.createGain();MUS.bus.gain.value=1;MUS.bus.connect(actx.destination);
+    MUS.next=actx.currentTime+.2;MUS.tm=setInterval(musicTick,300);musicTick();
+  }catch(e){}
+}
+/* ---------- plants from Posy, Burt's burgers, Maddie and the carousel ---------- */
+inv.rplant=inv.rplant|0;inv.pkind=inv.pkind|0;
+INV_NAMES.rplant='Flower plants';IDESC.rplant="Plant them in a tilled bed in your garden. They pay more than seeds.";
+var PCOL=[0xf2c14e,0xe0507a,0xa88af0],PNAME=['Sunflower','Tulip','Lavender'];
+var _ud6=updateCarnival;
+updateCarnival=function(dt){if(inv.ridefix&&!inv.rfixg){inv.rfixg=1;inv.rfixed=1}_ud6(dt)};
+var _talk7=talk;
+talk=function(n){
+  if(n.id==='posy'&&!finale){
+    var buy=function(k,price){return function(){
+      if(coins<price){say(n,"That's "+price+" coins for the three. Come back when you have a few more.",[{t:'Okay',f:closeDlg}]);return}
+      coins-=price;inv.rplant=(inv.rplant|0)+3;inv.pkind=k;sfx.pick();toast('Bought 3 '+PNAME[k].toLowerCase()+' plants','good');refresh();
+      say(n,"Three "+PNAME[k].toLowerCase()+" plants, ready for the garden beside your cottage. Till a bed, then plant them. They pay better than plain seeds.",[{t:'Thanks, Posy',f:closeDlg}])}};
+    say(n,"Welcome to Posy's Flowers! I sell plants for your garden, three to a bundle. Till a bed, plant them, and in under a minute they're ready to harvest.",[
+      {t:'Sunflower plants x3 (12 coins)',f:buy(0,12)},
+      {t:'Tulip plants x3 (12 coins)',f:buy(1,12)},
+      {t:'Lavender plants x3 (15 coins)',f:buy(2,15)},
+      {t:'Talk about work',f:function(){closeDlg();_talk7(n)}},
+      {t:'Goodbye',f:closeDlg}]);
+    return;
+  }
+  if(n.id==='burt'&&!finale){
+    say(n,"Burt's Burgers! Hot off the grill. A burger is 6 coins.",[
+      {t:'Buy a burger (6 coins)',f:function(){
+        if(coins<6){say(n,"Six coins, friend. Come back when you've got a few.",[{t:'Okay',f:closeDlg}]);return}
+        coins-=6;sfx.pick();sparkle(player.pos.x,1.6,player.pos.z,0xffd36a);toast('Juicy. Worth every coin.','good');refresh();
+        say(n,"Extra pickles on the house. Enjoy!",[{t:'Thanks, Burt',f:closeDlg}])}},
+      {t:'Talk about work',f:function(){closeDlg();_talk7(n)}},
+      {t:'Goodbye',f:closeDlg}]);
+    return;
+  }
+  if(n.id==='maddie'&&!finale&&!inv.ridefix&&!inv.rfixed){
+    say(n,"This carousel is broken! The gears are seized solid and it needs to be fixed. A wrench from Hank's hardware store in Westhaven will do it. Use it at the control box beside the ride.",[
+      {t:'Talk about work',f:function(){closeDlg();_talk7(n)}},{t:'Goodbye',f:closeDlg}]);
+    return;
+  }
+  _talk7(n);
+};
+/* ---------- empty cottages: supplies from the mayor ---------- */
+var _acc9=accept;
+accept=function(n){
+  _acc9(n);
+  if(n.id==='mayor'){
+    if(!(inv.tbrush>0))inv.tbrush=1;
+    inv.rpaint=Math.min(6,(inv.rpaint|0)+3);
+    toast('Mayor Hattie gave you a brush and paint cans','good');refresh();
+  }
+};
+/* ---------- the other carnival rides break once the carousel runs ---------- */
+inv.wheelfix=inv.wheelfix|0;inv.swingfix=inv.swingfix|0;inv.rbreak=inv.rbreak|0;
+var RX=[{k:'wheelfix',name:'Ferris wheel',x:CV.x-12,z:CV.z-2.7},{k:'swingfix',name:'swing ride',x:CV.x-14,z:CV.z+18.8}];
+(function(){try{
+  RX.forEach(function(r){
+    var g=new T.Group();g.position.set(r.x,0,r.z);scene.add(g);r.g=g;
+    box(.9,1.3,.6,0x7a2a2a,0,.65,0,g);box(.5,.35,.05,0x2a2a30,0,.95,.32,g);
+    var lv=box(.08,.4,.08,0xd9362f,.2,1.5,.32,g);lv.rotation.z=.6;
+    var mk=function(txt,bg,fg){var m=new T.Mesh(new T.PlaneGeometry(2.5,.8),new T.MeshBasicMaterial({map:signTex(txt,bg,fg)}));m.position.set(0,1.7,.25);g.add(m);return m};
+    r.bad=mk('OUT OF ORDER','#a82a2a','#f8f4e8');r.good=mk(r.name==='swing ride'?'SWINGS OPEN':'WHEEL OPEN','#2f6a3a','#f8f4e8');
+    addObst(r.x,r.z,.6);
+  });
+}catch(e){LV.errRides2=String(e&&e.stack||e)}})();
+function rideBroken(k){return !!inv.ridefix&&!inv[k]}
+var RIDEN='carousel',nearRX=null;
+function rxSync(){
+  RX.forEach(function(r){if(!r.g)return;var b=rideBroken(r.k);r.g.visible=!!inv.ridefix;r.bad.visible=b;r.good.visible=!b});
+  if(inv.ridefix&&!inv.rbreak){inv.rbreak=1;if(started)toast('Uh oh! The Ferris wheel and the swing ride just stopped. They need repairs too.','good')}
+}
+var _uc7=updateCarnival;
+updateCarnival=function(dt){
+  var bw=rideBroken('wheelfix'),bs=rideBroken('swingfix');
+  var wz=CARN.wheel?CARN.wheel.rotation.z:0,sy=CARN.swing?CARN.swing.rotation.y:0;
+  _uc7(dt);
+  if(CARN.wheel&&bw){CARN.wheel.rotation.z=wz;CARN.gons.forEach(function(p){p.rotation.z=-wz})}
+  if(CARN.swing&&bs){CARN.swing.rotation.y=sy;CARN.swings.forEach(function(s){s.rotation.z=.5})}
+  rxSync();
+};
+var _ud7=updateDoors;
+updateDoors=function(){
+  _ud7();nearRX=null;
+  if(!started||ended||trans||inRoom||LH.up||!inv.ridefix)return;
+  RX.forEach(function(r){if(!inv[r.k]&&Math.hypot(player.pos.x-r.x,player.pos.z-r.z)<2.6){nearRX=r;nearRide=true;RIDEN=r.name}});
+  if(!nearRX)RIDEN='carousel';
+};
+var _dr7=doRide;
+doRide=function(){
+  if(nearRX){
+    var r=nearRX;
+    if(!(inv.twrench>0)){toast("The "+r.name+" is jammed. You need a wrench. Hank sells them at the hardware store in Westhaven.");return}
+    inv[r.k]=1;coins+=40;sfx.done();sparkle(r.x,1.5,r.z,0xffd36a);showStats();rxSync();
+    toast('You fixed the '+r.name+'! +40 coins','good');refresh();return;
+  }
+  _dr7();
+};
+var _talk9=talk;
+talk=function(n){
+  if((n.id==='gus'||n.id==='maddie')&&!finale&&inv.ridefix&&(!inv.wheelfix||!inv.swingfix)){
+    var left=[].concat(inv.wheelfix?[]:['Ferris wheel']).concat(inv.swingfix?[]:['swing ride']).join(' and the ');
+    say(n,"The carousel is running, but now the "+left+" stopped! Bring your wrench and use the control boxes beside them.",[
+      {t:'Talk about work',f:function(){closeDlg();_talk9(n)}},{t:'Goodbye',f:closeDlg}]);
+    return;
+  }
+  _talk9(n);
+};
 if(SCHL.door)DOORS.push(SCHL.door);
+if(MKT.door)DOORS.push(MKT.door);
 /* ---------- save, title menu ---------- */
 var SAVE_KEY='kotaland-save-v1',loading=false,confirmNew=false;
 function readSave(){try{var r=localStorage.getItem(SAVE_KEY);var s=r?JSON.parse(r):null;return s&&s.v===1?s:null}catch(e){return null}}
@@ -4181,6 +4486,7 @@ var btnNew=$('btnNew'),btnCont=$('btnCont'),menuNote=$('menuNote');
 })();
 function beginGame(){
   try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  startMusic();
   $('start').hidden=true;started=true;refresh();
   setTimeout(function(){$('hint').style.opacity=0},14000);
 }
@@ -4205,7 +4511,7 @@ function chooseLook(g){
 }
 function startAtHome(){
   var hd=null;DOORS.forEach(function(d){if(d.id==='home')hd=d});if(!hd)return;
-  setTimeout(function(){enterRoom(hd);setTimeout(function(){toast('You wake up in your cottage. Step outside to meet the village.','good')},900)},350);
+  setTimeout(function(){enterRoom(hd);setTimeout(function(){var me={name:'You',x:player.pos.x+Math.sin(player.yaw),z:player.pos.z+Math.cos(player.yaw)};say(me,'Wow, what a great day! I get to start helping people so I can renovate my house.',[{t:"Let's go!",f:function(){closeDlg();toast('Step outside to meet the village.','good')}}])},900)},350);
 }
 [['btnMale','male'],['btnFemale','female']].forEach(function(p){
   var b=$(p[0]);
@@ -4499,6 +4805,12 @@ function buildRoom(d){
 
 
   if(d.kind==='sushi'){
+    var tx=-IW/4+.2,tz=ID/2-3.2;
+    B(.7,.04,.5,0xf4efe0,tx-.3,.42,tz);B(.5,.04,.4,0xf4efe0,tx+.45,.42,tz+.1);
+    for(var my=0;my<5;my++){var ms=new T.Mesh(new T.BoxGeometry(.2,.1,.13),M(0xf4efe0));ms.position.set(tx-.5+my*.22,.5,tz);g.add(ms);var mt=new T.Mesh(new T.BoxGeometry(.22,.05,.15),M([0xe9663a,0xd9536f,0xf2c14e,0x6aa04a,0xe9663a][my]));mt.position.set(tx-.5+my*.22,.57,tz);g.add(mt)}
+    B(.26,.1,.26,0x2a2a2e,tx+.45,.5,tz+.1);
+  }
+  if(d.kind==='sushi'){
     var wd4=0x7a5636;
     B(IW*.7,1.0,1.0,wd4,0,.5,-ID/2+2.2);B(IW*.74,.08,1.2,0xe9dcc2,0,1.04,-ID/2+2.2);OR(0,-ID/2+2.2,IW*.7,1.0);
     B(IW*.7,.55,.7,0xbfe4f0,0,1.3,-ID/2+2.3);
@@ -4584,6 +4896,21 @@ function buildRoom(d){
     var wh=new T.Mesh(new T.TorusGeometry(.5,.06,6,14),M(0x7a5636));wh.position.set(0,2.2,-ID/2+.2);g.add(wh);
     B(1.3,.9,.05,0xe9dcc2,-IW/4,2.2,-ID/2+.06);B(.9,.7,.05,0x6a9ab0,IW/4+.6,2.3,-ID/2+.06);
     [-1,1].forEach(function(sd){var ph=new T.Mesh(new T.CylinderGeometry(.4,.4,.08,14),M(0x2a4a6a));ph.position.set(sd*(IW/2-.05),2.4,0);ph.rotation.z=Math.PI/2;g.add(ph)});
+  }
+  if(d.kind==='market'){
+    B(IW-3,1.0,.9,0xdfe9ef,0,.5,-ID/2+1.0);B(IW-2.8,.08,1.1,0x8a6a48,0,1.03,-ID/2+1.0);OR(0,-ID/2+1.0,IW-3,.9);
+    for(var q=0;q<7;q++){
+      var fx=-IW/2+2.2+q*((IW-4.4)/6);
+      var fh=new T.Mesh(new T.SphereGeometry(.2,8,6),M([0x9fb4c4,0xd98a6a,0xc8d2da][q%3]));fh.scale.set(1.8,.6,.7);fh.position.set(fx,1.2,-ID/2+1.0);fh.rotation.y=q%2?.3:-.3;g.add(fh);
+      B(.1,.2,.05,0x7a8a9a,fx+.38,1.2,-ID/2+1.0);
+    }
+    B(IW-2,.06,.06,0x5a4430,0,3.3,-ID/2+.5);
+    for(var hq=0;hq<6;hq++){var hx=-IW/2+2+hq*((IW-4)/5);var hf=new T.Mesh(new T.SphereGeometry(.16,7,5),M([0x9fb4c4,0xd98a6a,0xc8d2da][hq%3]));hf.scale.set(.5,1.9,.6);hf.position.set(hx,2.8,-ID/2+.5);g.add(hf)}
+    B(1.4,.6,.9,0x8a6a48,-IW/2+1.2,.3,1.8);OR(-IW/2+1.2,1.8,1.4,.9);B(1.2,.08,.75,0xdfe9ef,-IW/2+1.2,.62,1.8);
+    B(1.4,.6,.9,0x8a6a48,IW/2-1.2,.3,1.8);OR(IW/2-1.2,1.8,1.4,.9);B(1.2,.08,.75,0xdfe9ef,IW/2-1.2,.62,1.8);
+    var br=new T.Mesh(new T.CylinderGeometry(.45,.45,.9,10),M(0x6b4a2f));br.position.set(IW/2-.9,.45,-ID/2+1.0);g.add(br);OR(IW/2-.9,-ID/2+1.0,.9,.9);
+    var sc=new T.Mesh(new T.PlaneGeometry(3.0,.6),new T.MeshBasicMaterial({map:signTex('FRESH FISH DAILY','#1f3a55','#f4efe0')}));sc.position.set(0,2.2,-ID/2+.08);g.add(sc);
+    B(.5,.05,.5,0x3a3a40,-2.4,1.1,-ID/2+1.0);
   }
   if(d.kind==='school'){
     B(IW-3,1.4,.08,0x2f4a3a,0,1.9,-ID/2+.07);B(IW-2.8,.06,.14,0x8a6a48,0,1.2,-ID/2+.1);B(IW-2.8,.06,.14,0x8a6a48,0,2.6,-ID/2+.1);
@@ -4873,8 +5200,9 @@ function drawMini(){
     mc.fillStyle='#ffe08a';mc.beginPath();mc.arc(mx(it.g.position.x),my(it.g.position.z),4,0,Math.PI*2);mc.fill();
   });
   if(GV&&GV.beam.visible){mc.fillStyle='#ffe08a';mc.strokeStyle='#10202a';mc.lineWidth=3;mc.beginPath();mc.arc(mx(GRAVE.x),my(GRAVE.z),6,0,Math.PI*2);mc.fill();mc.stroke()}
+  if(emptyQuestOn()){mc.fillStyle='#ff8a1f';mc.strokeStyle='#10202a';mc.lineWidth=2;DOORS.forEach(function(d){if(d.painted||!isEmptyCot(d))return;mc.fillRect(mx(d.x)-4,my(d.z)-4,8,8);mc.strokeRect(mx(d.x)-4,my(d.z)-4,8,8)})}
   npcs.forEach(function(n){
-    var st=finale?'done':qStatus(n.id);mc.fillStyle=STC[st];mc.strokeStyle='#10202a';mc.lineWidth=3;
+    var st=finale?'done':qStatus(n.id);if(st==='done')return;mc.fillStyle=STC[st];mc.strokeStyle='#10202a';mc.lineWidth=3;
     mc.beginPath();mc.arc(mx(n.mx!=null?n.mx:n.x),my(n.mz!=null?n.mz:n.z),8,0,Math.PI*2);mc.fill();mc.stroke();
   });
   mc.translate(mx(inRoom?inRoom.d.x:player.pos.x),my(inRoom?inRoom.d.z:player.pos.z));mc.rotate(Math.PI-player.yaw);
@@ -4891,7 +5219,7 @@ function updatePrompt(){
   else if(live&&nearValve)lab=inv.twrench?'Turn the valve':'Stuck valve (needs a wrench)';
   else if(live&&nearLH)lab=nearLH==='up'?((inRoom&&inRoom.d.kind==='tower')?'Climb the ladder to the balcony':'Climb the stairs to the top'):'Climb down';
   else if(live&&nearBed)lab=bedLabel(nearBed);
-  else if(live&&nearRide)lab=inv.twrench?'Repair the carousel':'Carousel broken (needs a wrench)';
+  else if(live&&nearRide)lab=inv.twrench?'Repair the '+RIDEN:'The '+RIDEN+' is broken (needs a wrench)';
   else if(live&&nearDoor&&!inRoom)lab='Enter '+nearDoor.name;
   else if(live&&nearGrave)lab='Lay flowers on the grave';
   else if(live&&nearDig)lab=inv.tshovel?'Dig for fossils':'Need a shovel (Hank, Westhaven)';
