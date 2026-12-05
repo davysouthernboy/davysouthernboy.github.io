@@ -1,0 +1,789 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DBL D Fire Brigade</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
+<style>
+/* Layout: firehouse header, square town map, dispatch panel beside it (below on phones). Single dusk look by choice. */
+:root{
+  --night:#17283a; --panel:#213750; --line:#3a5472; --ink:#f4f1e8; --muted:#a9bbcd;
+  --red:#d7362b; --brass:#f2b632; --sign:#1d6b4a; --water:#4cc3f0;
+  --slab:'Alfa Slab One',Rockwell,Georgia,serif; --ui:'Barlow Semi Condensed','Arial Narrow',sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--night);color:var(--ink);font-family:var(--ui);font-size:17px}
+.wrap{max-width:1240px;margin:0 auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--slab);font-weight:400;font-size:clamp(1.4rem,5vw,2.3rem);color:var(--brass);margin:0 0 10px;text-shadow:3px 3px 0 var(--red)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.board{position:relative;width:100%;max-width:max(320px,calc(100vh - 80px));aspect-ratio:1;justify-self:center}
+canvas{display:block;width:100%;height:100%;border-radius:6px;touch-action:none}
+#map{position:relative}
+#gl{position:absolute;inset:0;background:linear-gradient(#35507c,#c58a72 55%)}
+#gl.night{background:linear-gradient(#1d2b4a,#8a5a55 80%)}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel);padding:6px 8px;border-radius:6px}
+.stat span{display:block;color:var(--muted);font-size:.85rem}
+.stat b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.call{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:10px 12px;min-height:158px;display:flex;flex-direction:column;gap:6px}
+.call.alarm{border-color:var(--red)}
+.call h2{margin:0;font-size:1.05rem;color:var(--muted);font-weight:500}
+.addr{align-self:flex-start;background:var(--sign);border:2px solid var(--ink);border-radius:4px;padding:2px 12px;font-weight:700;font-size:1.5rem}
+.call p{margin:0}
+.time{font-size:1.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--night);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--brass)}
+button{font:700 1.15rem var(--ui);color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#go{background:var(--red);border-color:var(--brass)}
+.controls{display:flex;gap:12px;align-items:stretch;justify-content:center}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,48px);gap:4px}
+.pad button{padding:0;font-size:1.3rem}
+.pad [data-d="up"]{grid-area:1/2}.pad [data-d="left"]{grid-area:2/1}.pad [data-d="right"]{grid-area:2/3}.pad [data-d="down"]{grid-area:3/2}
+#spray{flex:1;max-width:140px;border-color:var(--water)}
+#jump{flex:1;max-width:100px;border-color:var(--brass);padding:4px}
+#spray.on{background:var(--water);color:var(--night)}
+.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.agents button{padding:8px 2px;font-size:1rem}
+.agents button[aria-pressed="true"]{background:var(--brass);color:var(--night);border-color:var(--ink)}
+.help{color:var(--muted);margin:0;font-size:.95rem}
+#sound,#view{font-size:.95rem;padding:6px}
+@media (max-width:760px){
+  .game{grid-template-columns:minmax(0,1fr)}
+  .board{max-width:min(560px,max(300px,calc(100vh - 380px)))}
+  .stats,.help,#sound,#view{order:1}
+  .call{min-height:132px;padding:8px 12px}
+}
+</style>
+
+<main class="wrap">
+  <h1>DBL D Fire Brigade</h1>
+  <div class="game">
+    <div class="board"><canvas id="gl" aria-hidden="true"></canvas><canvas id="map" role="img" aria-label="Town map with 16 streets, 16 avenues and a compass pointing to the fire"></canvas></div>
+    <div class="side">
+      <div class="stats">
+        <div class="stat"><span>Score</span><b id="score">0</b></div>
+        <div class="stat"><span>Best</span><b id="best">0</b></div>
+        <div class="stat"><span>Lost (3 max)</span><b id="lost">0</b></div>
+      </div>
+      <section class="call" id="call" aria-live="polite"></section>
+      <button id="go">Take the first call</button>
+      <div class="agents" id="agents" hidden>
+        <button data-a="water" aria-pressed="true">1 Water</button>
+        <button data-a="foam" aria-pressed="false">2 Foam</button>
+        <button data-a="dry" aria-pressed="false">3 Dry chem</button>
+      </div>
+      <div class="controls">
+        <div class="pad" aria-label="Steering">
+          <button data-d="up" aria-label="Drive up">▲</button>
+          <button data-d="left" aria-label="Drive left">◀</button>
+          <button data-d="right" aria-label="Drive right">▶</button>
+          <button data-d="down" aria-label="Drive down">▼</button>
+        </div>
+        <button id="jump" hidden>Jump</button>
+        <button id="spray" disabled>Hold to spray</button>
+      </div>
+      <p class="help">Road: up drives, left and right turn at the next corner, down turns around. Use arrow keys, WASD, the arrow buttons or swipe. V changes the view. Fire: left and right to walk, up and down to tilt the hose, J to jump, Space to spray. You can also touch or click where you want the stream.</p>
+      <button id="view">View: behind the truck</button>
+      <button id="sound" aria-pressed="false">Siren: off</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(()=>{
+const N=16, STATION={c:5,r:10}, SPEED=3.2;
+// streets run north-south and are alphabetical west to east; avenues run east-west, alphabetical north to south
+const STREETS=['Axe','Brass','Cinder','Dalmatian','Ember','Flint','Gable','Hydrant','Iron','Jasper','Kettle','Ladder','Maple','Nozzle','Oak','Pumper'];
+const AVES=['Anchor','Beacon','Copper','Depot','Elm','Foundry','Granite','Harbor','Ivy','Juniper','Kiln','Lantern','Mill','Newport','Orchard','Pine'];
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const OPP={up:'down',down:'up',left:'right',right:'left'};
+const $=id=>document.getElementById(id);
+const cv=$('map'), g=cv.getContext('2d');
+
+let S={score:0,level:1,lost:0,saved:0};
+let best=0; try{best=+localStorage.getItem('dbld-best')||0}catch(e){}
+const TYPES=[
+  {id:'house',name:'House fire',agent:'water',spots:[[32,56],[50,56],[68,56],[32,70],[68,70],[42,38],[58,38]]},
+  {id:'apartment',name:'Apartment fire',agent:'water',spots:[[34,28],[50,28],[66,28],[34,45],[50,45],[66,45],[34,62],[66,62]]},
+  {id:'warehouse',name:'Warehouse structure fire',agent:'water',spots:[[18,58],[34,58],[50,58],[66,58],[82,58],[26,44],[50,44],[74,44]]},
+  {id:'barn',name:'Barn fire',agent:'water',spots:[[50,40],[34,56],[66,56],[50,66],[34,72],[66,72],[82,73]]},
+  {id:'brush',name:'Brush fire',agent:'water',spots:[[12,70],[25,62],[38,72],[50,60],[63,71],[76,61],[88,69]]},
+  {id:'dumpster',name:'Dumpster fire',agent:'water',spots:[[36,56],[45,53],[55,55],[64,56],[50,44]]},
+  {id:'car',name:'Car wreck fire',agent:'foam',spots:[[22,68],[33,60],[48,55],[63,62],[76,68],[50,75]]},
+  {id:'tanker',name:'Fuel tanker fire',agent:'foam',spots:[[20,56],[34,51],[48,51],[62,51],[79,58],[40,75],[60,75]]},
+  {id:'transformer',name:'Electrical transformer fire',agent:'dry',spots:[[38,52],[50,46],[62,52],[43,66],[57,66],[50,33]]},
+  {id:'foodtruck',name:'Food truck grease fire',agent:'dry',spots:[[30,55],[43,54],[55,55],[69,58],[48,40]]}
+];
+// how fast each agent knocks down each kind of fire; negative makes it flare
+const POWER={water:{water:1,foam:.7,dry:.35},foam:{water:-.5,foam:1,dry:.6},dry:{water:-.8,foam:-.5,dry:1}};
+const HINT={water:'Wood and trash. Water works best.',foam:'Burning fuel. Use foam. Water spreads it.',dry:'Electricity or grease. Use dry chemical only.'};
+const COLOR={water:'#4cc3f0',foam:'#f4f8ee',dry:'#d9b8ff'};
+let scene=null, agent='water', lastType='';
+// side-scrolling fire ground: 100 units fill the screen, the street is LEN long
+const LEN=340, MAIN=225, GROUND=84, VEL=100, GRAV=90, WALK=27;
+let phase='idle', fire=null, blocks=new Set(), timeLeft=0, timeMax=1, sprayTime=0;
+let view='chase', turn=null, step1=false;
+const LEFT={up:'left',left:'down',down:'right',right:'up'}, RIGHT={up:'right',right:'down',down:'left',left:'up'};
+let truck, queued=null, held=[], spraying=false, clock=0;
+const resetTruck=()=>{truck={c:STATION.c,r:STATION.r,dir:null,t:0,face:'up'};queued=null;held=[];turn=null;step1=false};
+resetTruck();
+
+const key=(a,b,c,d)=>(a<c||(a===c&&b<d))?`${a},${b}-${c},${d}`:`${c},${d}-${a},${b}`;
+const inside=(c,r)=>c>=0&&c<N&&r>=0&&r<N;
+function canGo(c,r,d){const x=c+DIRS[d][0],y=r+DIRS[d][1];return inside(x,y)&&!blocks.has(key(c,r,x,y))}
+function distances(){
+  const dist={[`${STATION.c},${STATION.r}`]:0}, q=[[STATION.c,STATION.r]];
+  for(let i=0;i<q.length;i++){const [c,r]=q[i];
+    for(const d in DIRS){if(!canGo(c,r,d))continue;const x=c+DIRS[d][0],y=r+DIRS[d][1],k=`${x},${y}`;
+      if(!(k in dist)){dist[k]=dist[`${c},${r}`]+1;q.push([x,y])}}}
+  return dist;
+}
+const rnd=n=>Math.floor(Math.random()*n);
+
+function newCall(){
+  resetTruck(); camYaw=ANGLE.up; blocks=new Set();
+  const want=Math.min((S.level-1)*7,60);
+  for(let tries=0;blocks.size<want&&tries<500;tries++){
+    const c=rnd(N),r=rnd(N),h=Math.random()<.5,x=c+(h?1:0),y=r+(h?0:1);
+    if(!inside(x,y))continue;
+    const k=key(c,r,x,y); if(blocks.has(k))continue;
+    blocks.add(k);
+    if(Object.keys(distances()).length<N*N)blocks.delete(k);
+  }
+  const dist=distances();
+  const spots=Object.keys(dist).filter(k=>dist[k]>=8);
+  const k=spots[rnd(spots.length)], [c,r]=k.split(',').map(Number);
+  fire={c,r};
+  const slack=Math.max(1.35,2.3-S.level*.12);
+  timeMax=timeLeft=Math.ceil(dist[k]/SPEED*slack+Math.max(1.5,4-S.level*.3));
+  const pool=TYPES.filter(t=>t.id!==lastType), type=pool[rnd(pool.length)];
+  lastType=type.id; fire.type=type; scene=null; sprayTime=0; phase='driving'; showAgents(false);
+  panel(); $('go').disabled=true; $('spray').disabled=true; $('go').textContent='On the way';
+}
+
+const addr=()=>`${STREETS[fire.c]} St & ${AVES[fire.r]} Ave`;
+function heading(){
+  const dx=fire.c-truck.c-(truck.dir?DIRS[truck.dir][0]*truck.t:0), dy=fire.r-truck.r-(truck.dir?DIRS[truck.dir][1]*truck.t:0);
+  const ew=Math.round(Math.abs(dx)), ns=Math.round(Math.abs(dy));
+  return {dx,dy,words:[ns?`${ns} ${dy<0?'north':'south'}`:'',ew?`${ew} ${dx<0?'west':'east'}`:''].filter(Boolean).join(', ')||'here'};
+}
+function panel(msg){
+  const fighting=phase==='spraying'; $('call').hidden=fighting; $('go').hidden=fighting||phase==='driving'; $('jump').hidden=!fighting;
+  const el=$('call'); el.classList.toggle('alarm',['driving','briefing','spraying'].includes(phase));
+  if(phase==='idle') el.innerHTML=`<h2>Station on standby</h2><p>Your station is at ${STREETS[STATION.c]} St & ${AVES[STATION.r]} Ave. When a call comes in, follow the compass and reach the cross street in time.</p>`;
+  else if(phase==='driving') el.innerHTML=`<h2>Call ${S.level}: ${fire.type.name} at</h2><div class="addr">${addr()}</div><div class="time" id="time"></div><p id="dir"></p><div class="bar"><i id="bar"></i></div>`;
+  else if(phase==='briefing') el.innerHTML=`<h2>On scene: ${fire.type.name}</h2><div class="addr">${addr()}</div><p><b>${HINT[fire.type.agent]}</b></p><p>Work your way right to the main fire. Jump debris and flames, and watch for falling embers.</p>`;
+  else if(phase==='spraying') el.innerHTML=`<h2>${fire.type.name}</h2><p><b>${HINT[fire.type.agent]}</b></p><p>Put out every flame before the damage bar fills.</p>`;
+  else el.innerHTML=msg;
+  $('score').textContent=S.score; $('best').textContent=best; $('lost').textContent=S.lost;
+}
+function saveBest(){if(S.score>best){best=S.score;try{localStorage.setItem('dbld-best',best)}catch(e){}}}
+
+function showAgents(on){$('agents').hidden=!on}
+function setAgent(a){agent=a;document.querySelectorAll('#agents button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a))}
+document.querySelectorAll('#agents button').forEach(b=>b.addEventListener('click',()=>{setAgent(b.dataset.a);b.blur()}));
+function arrive(){
+  phase='briefing'; truck.dir=null; queued=null; held=[];
+  S.score+=100+Math.round(timeLeft*20); saveBest();
+  const main=fire.type.spots.map(([x,y])=>({x:x+MAIN,y:y+2,h:0,main:true}));
+  const lit=Math.min(main.length,3+Math.floor(S.level/3));
+  [...main].sort(()=>Math.random()-.5).slice(0,lit).forEach(f=>f.h=70+rnd(30));
+  // flames along the street on the way in
+  const street=[78,128,178].map(x=>({x:x+rnd(16),y:GROUND-4,h:60+rnd(30)}));
+  const crates=[55,105,155,203].map(x=>({x:x+rnd(8),w:8,h:6}));
+  scene={spots:[...street,...main],crates,start:lit+street.length,man:{x:20,y:GROUND,vy:0,face:1,angle:.45,step:0},
+    cam:LEN-120,drops:[],embers:[],emberIn:3,emit:0,health:100,hurt:0,damage:0,tank:100,empty:false,spread:8,puffs:[],warn:0,target:null,flowing:false};
+  setAgent('water'); showAgents(true); panel();
+  $('spray').disabled=true; $('go').disabled=false; $('go').textContent='Start hose attack';
+}
+function attack(){
+  phase='spraying'; scene.cam=0; panel(); $('spray').disabled=false; $('go').disabled=true; $('go').textContent='Fighting the fire';
+}
+function endScene(){spraying=false;if(scene)scene.target=null;$('spray').disabled=true;$('spray').classList.remove('on');showAgents(false);held=[]}
+function fireOut(){
+  const bonus=Math.round((100-scene.damage)*3+scene.health);
+  S.score+=bonus; S.saved++; S.level++; saveBest(); endScene(); fire.saved=true;
+  phase='done'; panel(`<h2>${fire.type.name} out at ${addr()}</h2><p class="time">Great stop!</p><p>${Math.round(scene.damage)}% damage. Knockdown bonus: ${bonus}</p>`);
+  $('go').disabled=false; $('go').textContent='Take the next call';
+}
+function loseCall(title,detail){
+  S.lost++; truck.dir=null; endScene(); const over=S.lost>=3;
+  phase=over?'over':'done';
+  panel(over?`<h2>Game over</h2><p class="time">${S.score} points</p><p>${detail} You stopped ${S.saved} ${S.saved===1?'fire':'fires'}.</p>`
+            :`<h2>${title}</h2><p class="time">${detail}</p>`);
+  if(!over)S.level++;
+  $('go').disabled=false; $('go').textContent=over?'Play again':'Take the next call';
+}
+const tooLate=()=>loseCall('Too late',`The fire at ${addr()} got away.`);
+function jump(){const m=scene&&scene.man;if(phase==='spraying'&&m.vy===0&&onFloor(m))m.vy=-50}
+const overCrate=(x,c)=>x+2.5>c.x-c.w/2&&x-2.5<c.x+c.w/2;
+const floorAt=(x,y)=>scene.crates.reduce((f,c)=>overCrate(x,c)&&y<=GROUND-c.h+.01?Math.min(f,GROUND-c.h):f,GROUND);
+const onFloor=m=>m.y>=floorAt(m.x,m.y)-.01;
+function hurt(amount,from){
+  const sc=scene; if(sc.hurt>0)return;
+  sc.health=Math.max(0,sc.health-amount); sc.hurt=1.1;
+  if(from!==undefined){const x=sc.man.x+(sc.man.x<from?-7:7);
+    if(!sc.crates.some(c=>overCrate(x,c)&&sc.man.y>GROUND-c.h))sc.man.x=x}
+}
+// angle that lands the stream on a point (the flatter of the two arcs)
+function aimAngle(dx,up){
+  dx=Math.max(1,Math.abs(dx));
+  const d=VEL**4-GRAV*(GRAV*dx*dx+2*up*VEL*VEL);
+  return d<0?Math.max(.8,Math.atan2(up,dx)):Math.atan((VEL*VEL-Math.sqrt(d))/(GRAV*dx));
+}
+function updateScene(dt){
+  const sc=scene, m=sc.man; sprayTime+=dt;
+  // walking, crates block unless you are above them
+  const walk=(held.includes('right')?1:0)-(held.includes('left')?1:0);
+  if(walk){
+    const x=Math.max(6,Math.min(LEN-6,m.x+walk*WALK*dt));
+    if(!sc.crates.some(c=>overCrate(x,c)&&!overCrate(m.x,c)&&m.y>GROUND-c.h+.01)){m.x=x;m.step+=dt*11}
+    m.face=walk;
+  }
+  m.vy+=120*dt; m.y+=m.vy*dt;
+  const floor=floorAt(m.x,m.y-Math.max(0,m.vy*dt));
+  if(m.y>=floor){m.y=floor;m.vy=0}
+  sc.cam=Math.max(0,Math.min(LEN-100,m.x-(m.face>0?32:68)))*Math.min(1,dt*4)+sc.cam*(1-Math.min(1,dt*4));
+
+  // hose
+  if(held.includes('up'))m.angle=Math.min(1.45,m.angle+1.5*dt);
+  if(held.includes('down'))m.angle=Math.max(-.35,m.angle-1.5*dt);
+  if(sc.target){
+    const dx=sc.target.x+sc.cam-m.x;
+    m.face=dx<0?-1:1; m.angle=Math.max(-.35,Math.min(1.45,aimAngle(Math.abs(dx)-5,(m.y-10)-sc.target.y)));
+  }
+  if(sc.tank<=0)sc.empty=true; if(sc.tank>=25)sc.empty=false;
+  sc.flowing=spraying&&!sc.empty;
+  sc.tank=Math.max(0,Math.min(100,sc.tank+(sc.flowing?-15:28)*dt));
+  if(sc.flowing){
+    sc.emit+=dt*90;
+    while(sc.emit>=1){
+      sc.emit--;
+      const a=m.angle+(Math.random()-.5)*.07, lead=Math.random()*dt;
+      const vx=Math.cos(a)*VEL*m.face, vy=-Math.sin(a)*VEL;
+      sc.drops.push({x:m.x+m.face*5+vx*lead,y:m.y-10+vy*lead,vx,vy,life:1.5,kind:agent});
+    }
+  }
+  sc.warn=Math.max(0,sc.warn-dt);
+  for(const d of sc.drops){
+    d.vy+=GRAV*dt; d.x+=d.vx*dt; d.y+=d.vy*dt; d.life-=dt;
+    if(d.y>GROUND)d.life=0;
+    if(d.life<=0)continue;
+    const e=sc.embers.find(e=>Math.hypot(e.x-d.x,e.y-d.y)<4);
+    if(e){e.dead=true;d.life=0;continue}
+    const f=sc.spots.find(f=>f.h>0&&Math.hypot(f.x-d.x,f.y-d.y)<4+f.h*.035);
+    if(f){
+      const p=POWER[fire.type.agent][d.kind];
+      f.h=Math.min(100,f.h-1.5*p); d.life=0;
+      if(p<0)sc.warn=1; else if(Math.random()<.12)sc.puffs.push({x:f.x,y:f.y,a:1,c:'#e8eef2'});
+    }
+  }
+  sc.drops=sc.drops.filter(d=>d.life>0);
+
+  // flames
+  sc.hurt=Math.max(0,sc.hurt-dt);
+  for(const f of sc.spots){
+    if(f.h<=0)continue;
+    f.h=Math.min(100,f.h+3*dt);
+    if(f.h<=6){f.h=0;continue}
+    if(Math.random()<dt*1.4)sc.puffs.push({x:f.x,y:f.y-6,a:.8,c:'#3b3f46'});
+    if(Math.abs(f.x-m.x)<3+f.h*.03&&m.y-14<f.y+3&&m.y>f.y-3-f.h*.06)hurt(25,f.x);
+  }
+  // falling embers
+  sc.emberIn-=dt;
+  if(sc.emberIn<=0){
+    sc.emberIn=Math.max(1.1,3.2-S.level*.2)+Math.random();
+    sc.embers.push({x:m.x+m.face*(8+rnd(30)),y:-4});
+  }
+  for(const e of sc.embers){
+    e.y+=38*dt;
+    if(Math.abs(e.x-m.x)<4&&e.y>m.y-15&&e.y<m.y){e.dead=true;hurt(12)}
+  }
+  sc.embers=sc.embers.filter(e=>!e.dead&&e.y<GROUND);
+
+  const burning=sc.spots.filter(f=>f.h>0);
+  if(!burning.length)return fireOut();
+  sc.spread-=dt;
+  if(sc.spread<=0){
+    sc.spread=Math.max(4,8-S.level*.35);
+    const from=burning.filter(f=>f.main&&f.h>50);
+    if(from.length){
+      const f=from[rnd(from.length)];
+      const next=sc.spots.filter(n=>n.main&&n.h<=0).sort((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0];
+      if(next)next.h=35;
+    }
+  }
+  sc.damage+=burning.reduce((t,f)=>t+f.h/100,0)/sc.start*(1.5+Math.min(S.level,10)*.08)*dt;
+  for(const q of sc.puffs){q.y-=11*dt;q.a-=.6*dt}
+  sc.puffs=sc.puffs.filter(q=>q.a>0);
+  if(sc.damage>=100){sc.damage=100;loseCall('Total loss',`The ${fire.type.name.toLowerCase()} burned out of control.`)}
+  else if(sc.health<=0)loseCall('Pulled back',`The heat forced you off the ${fire.type.name.toLowerCase()}.`);
+}
+function go(){
+  if(phase==='briefing')return attack(), $('go').blur();
+  if(phase==='driving'||phase==='spraying')return;
+  if(phase==='over')S={score:0,level:1,lost:0,saved:0};
+  newCall(); $('go').blur();
+}
+$('go').addEventListener('click',go);
+
+function press(d){
+  if(phase==='spraying'){held=held.filter(x=>x!==d);held.push(d);return}
+  if(phase!=='driving')return;
+  held=held.filter(x=>x!==d); held.push(d);
+  if(view==='chase'){
+    if(d==='up')step1=true;
+    else if(d==='left'||d==='right')turn=d;
+    else{ // turn around
+      if(truck.dir){truck.c+=DIRS[truck.dir][0];truck.r+=DIRS[truck.dir][1];truck.t=1-truck.t;truck.dir=OPP[truck.dir];truck.face=truck.dir}
+      else truck.face=OPP[truck.face];
+      turn=null;
+    }
+    return;
+  }
+  queued=d;
+  if(truck.dir&&d===OPP[truck.dir]){ // turn around mid-block
+    truck.c+=DIRS[truck.dir][0]; truck.r+=DIRS[truck.dir][1]; truck.t=1-truck.t; truck.dir=d; truck.face=d; queued=null;
+  }
+}
+const release=d=>{held=held.filter(x=>x!==d)};
+function setSpray(on){spraying=on&&phase==='spraying';$('spray').classList.toggle('on',spraying)}
+
+const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+addEventListener('keydown',e=>{
+  const d=KEYS[e.key]||KEYS[e.key.toLowerCase()];
+  if(d){e.preventDefault(); if(!e.repeat)press(d)}
+  else if(phase==='spraying'&&['j','z','shift'].includes(e.key.toLowerCase())){e.preventDefault(); jump()}
+  else if(e.code==='Space'){e.preventDefault(); setSpray(true)}
+  else if(phase!=='idle'&&['1','2','3'].includes(e.key))setAgent(['water','foam','dry'][e.key-1]);
+  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){go()}
+});
+addEventListener('keyup',e=>{
+  const d=KEYS[e.key]||KEYS[e.key.toLowerCase()];
+  if(d)release(d); else if(e.code==='Space'){e.preventDefault(); setSpray(false)}
+});
+addEventListener('blur',()=>{held=[];setSpray(false)});
+
+function holdButton(b,down,up){
+  b.addEventListener('pointerdown',e=>{e.preventDefault();down()});
+  for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,up);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+document.querySelectorAll('.pad button').forEach(b=>holdButton(b,()=>press(b.dataset.d),()=>release(b.dataset.d)));
+holdButton($('jump'),jump,()=>{});
+holdButton($('spray'),()=>setSpray(true),()=>setSpray(false));
+
+let swipe=null, aiming=null;
+function aimAt(e){const b=cv.getBoundingClientRect();scene.target={x:(e.clientX-b.left)/b.width*100,y:(e.clientY-b.top)/b.height*100}}
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  if(phase==='spraying'){aiming=e.pointerId;aimAt(e);setSpray(true)} else swipe=[e.clientX,e.clientY];
+});
+cv.addEventListener('pointermove',e=>{
+  if(phase==='spraying'){if(e.pointerId===aiming)aimAt(e);return}
+  if(!swipe||phase!=='driving')return; const dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  const d=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+  press(d); release(d); swipe=[e.clientX,e.clientY];
+});
+function pointerEnd(e){swipe=null;if(e.pointerId===aiming){aiming=null;if(scene)scene.target=null;setSpray(false)}}
+cv.addEventListener('pointerup',pointerEnd);
+cv.addEventListener('pointercancel',pointerEnd);
+
+function toggleView(){
+  view=view==='chase'?'top':'chase'; held=[]; queued=null; turn=null; step1=false;
+  $('view').textContent=view==='chase'?'View: behind the truck':'View: overhead (arrows are compass directions)';
+}
+$('view').addEventListener('click',()=>{toggleView();$('view').blur()});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='v'&&!e.repeat)toggleView()});
+let audio=null, osc=null, gain=null, soundOn=false;
+$('sound').addEventListener('click',()=>{
+  soundOn=!soundOn;
+  $('sound').textContent='Siren: '+(soundOn?'on':'off'); $('sound').setAttribute('aria-pressed',soundOn); $('sound').blur();
+  if(soundOn&&!audio){try{
+    audio=new AudioContext(); osc=audio.createOscillator(); gain=audio.createGain();
+    gain.gain.value=0; osc.connect(gain); gain.connect(audio.destination); osc.start();
+  }catch(e){audio=null}}
+  if(audio)audio.resume();
+});
+
+function update(dt){
+  clock+=dt;
+  const diff=Math.atan2(Math.sin(ANGLE[truck.face]-camYaw),Math.cos(ANGLE[truck.face]-camYaw));
+  camYaw+=diff*Math.min(1,dt*7);
+  if(audio){gain.gain.value=soundOn&&phase==='driving'?.04:0; osc.frequency.value=700+250*Math.sin(clock*5)}
+  if(phase==='driving'){
+    timeLeft-=dt;
+    let move=dt*SPEED;
+    while(move>0&&phase==='driving'){
+      if(!truck.dir){
+        let d;
+        if(view==='chase'){
+          const t=turn&&(turn==='left'?LEFT:RIGHT)[truck.face];
+          if(t&&canGo(truck.c,truck.r,t)){d=t;turn=null}
+          else if((step1||held.includes('up'))&&canGo(truck.c,truck.r,truck.face))d=truck.face;
+          if(!d){turn=null;step1=false;break}
+          step1=false;
+        }else{
+          d=[queued,held[held.length-1]].find(x=>x&&canGo(truck.c,truck.r,x));
+          if(!d){queued=null;break}
+          if(d===queued)queued=null;
+        }
+        truck.dir=d; truck.face=d; truck.t=0;
+      }
+      const step=Math.min(move,1-truck.t); truck.t+=step; move-=step;
+      if(truck.t>=1-1e-9){
+        truck.c+=DIRS[truck.dir][0]; truck.r+=DIRS[truck.dir][1]; truck.t=0;
+        const was=truck.dir; truck.dir=null;
+        if(truck.c===fire.c&&truck.r===fire.r){arrive();break}
+        // roll on through if the same button is still down
+        if(view==='chase'?!turn&&!step1&&!held.includes('up'):!queued&&!held.includes(was))break;
+      }
+    }
+    if(phase==='driving'){
+      if(timeLeft<=0){timeLeft=0;tooLate()}
+      else{$('dir').textContent='Blocks to go: '+heading().words; $('time').textContent=timeLeft.toFixed(1)+' seconds';
+        const b=$('bar'); b.style.width=(timeLeft/timeMax*100)+'%'; b.style.background=timeLeft<timeMax*.3?'var(--red)':'var(--brass)'}
+    }
+  }else if(phase==='spraying')updateScene(dt);
+}
+
+let W=0;
+function size(){
+  const w=cv.clientWidth, dpr=window.devicePixelRatio||1;
+  W=w; glc.width=Math.round(w*dpr); glc.height=glc.width;
+  cv.width=Math.round(w*dpr); cv.height=Math.round(w*dpr); g.setTransform(dpr,0,0,dpr,0,0);
+}
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+function text(t,x,y,s,col){g.font=`700 ${s}px 'Barlow Semi Condensed',sans-serif`;g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)}
+function disc(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function poly(col,pts){g.fillStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+function line(col,w,pts){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()}
+function meter(x,label,v,col,w){rect(x,2,w,8,'rgba(0,0,0,.55)');rect(x+.7,2.7,(w-1.4)*v/100,6.6,col);text(label,x+w/2,6.2,3.8,'#fff')}
+
+/* ---------- a small WebGL renderer: flat shaded primitives with fog ---------- */
+const glc=$('gl'), gl=glc.getContext('webgl',{alpha:true,antialias:true});
+let prog, loc={}, MESH={}, VP, EYE=[0,0,0], clear=[], parent=null;
+function initGL(){
+  if(!gl||!gl.getExtension('OES_standard_derivatives'))return false;
+  const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
+  prog=gl.createProgram();
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec3 p;uniform mat4 vp,m;varying vec3 w;void main(){vec4 q=m*vec4(p,1.);w=q.xyz;gl_Position=vp*q;}'));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`#extension GL_OES_standard_derivatives : enable
+  precision mediump float;varying vec3 w;uniform vec3 col,eye,haze;uniform float alpha,glow;uniform vec2 fog;
+  void main(){vec3 n=normalize(cross(dFdx(w),dFdy(w)));
+  float l=.55+.45*max(dot(n,normalize(vec3(.35,.8,.5))),0.);
+  vec3 c=col*mix(l,1.,glow);float f=clamp((distance(w,eye)-fog.x)/(fog.y-fog.x),0.,1.);
+  gl_FragColor=vec4(mix(c,haze,f*(1.-glow*.7)),alpha);}`));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  for(const n of ['vp','m','col','eye','haze','alpha','glow','fog'])loc[n]=gl.getUniformLocation(prog,n);
+  loc.p=gl.getAttribLocation(prog,'p'); gl.enableVertexAttribArray(loc.p);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  buildMeshes(); return true;
+}
+function mesh(tris){
+  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tris.flat(2)),gl.STATIC_DRAW);
+  return {b,n:tris.length*3};
+}
+// outline in x/y, pushed through one unit of z
+function extrude(pts){
+  const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length, cy=pts.reduce((s,p)=>s+p[1],0)/pts.length, t=[];
+  pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];
+    for(const z of [-.5,.5])t.push([[cx,cy,z],[a[0],a[1],z],[b[0],b[1],z]]);
+    t.push([[a[0],a[1],-.5],[b[0],b[1],-.5],[b[0],b[1],.5]],[[a[0],a[1],-.5],[b[0],b[1],.5],[a[0],a[1],.5]]);
+  });
+  return mesh(t);
+}
+function buildMeshes(){
+  MESH.box=extrude([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]);
+  MESH.cyl=extrude([...Array(14)].map((_,i)=>[Math.cos(i/14*6.2832),Math.sin(i/14*6.2832)]));
+  const cone=[], ball=[], R=8;
+  for(let i=0;i<R;i++){
+    const a=i/R*6.2832, b=(i+1)/R*6.2832, A=[Math.cos(a),0,Math.sin(a)], B=[Math.cos(b),0,Math.sin(b)];
+    cone.push([A,B,[0,1,0]],[A,B,[0,0,0]]);
+    for(let j=0;j<6;j++){
+      const p=(u,v)=>[Math.sin(v/6*3.1416)*Math.cos(u),Math.cos(v/6*3.1416),Math.sin(v/6*3.1416)*Math.sin(u)];
+      ball.push([p(a,j),p(b,j),p(b,j+1)],[p(a,j),p(b,j+1),p(a,j+1)]);
+    }
+  }
+  MESH.cone=mesh(cone); MESH.ball=mesh(ball);
+}
+const rgbs={};
+const rgb=h=>rgbs[h]||(rgbs[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
+function trs(x,y,z,sx,sy,sz,ry=0,rz=0){
+  const c=Math.cos(ry),s=Math.sin(ry),d=Math.cos(rz),e=Math.sin(rz);
+  return [c*d*sx,e*sx,-s*d*sx,0, -c*e*sy,d*sy,s*e*sy,0, s*sz,0,c*sz,0, x,y,z,1];
+}
+function mul(a,b){
+  const o=new Array(16);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  return o;
+}
+function render(me,m,col,alpha,glow){
+  gl.bindBuffer(gl.ARRAY_BUFFER,me.b); gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,0,0);
+  gl.uniformMatrix4fv(loc.m,false,m); gl.uniform3fv(loc.col,rgb(col));
+  gl.uniform1f(loc.alpha,alpha); gl.uniform1f(loc.glow,glow); gl.drawArrays(gl.TRIANGLES,0,me.n);
+}
+// solid things draw now, see-through things wait until the end
+function put(me,m,col,alpha=1,glow=0){
+  if(parent)m=mul(parent,m);
+  if(alpha<1)clear.push([me,m,col,alpha,glow]); else render(me,m,col,1,glow);
+}
+const box=(x,y,z,w,h,d,col,ry,rz,glow)=>put(MESH.box,trs(x,y,z,w,h,d,ry,rz),col,1,glow);
+const ball=(x,y,z,r,col,alpha,glow)=>put(MESH.ball,trs(x,y,z,r,r,r),col,alpha,glow);
+const wheel=(x,y,z,r,w,ry)=>{put(MESH.cyl,trs(x,y,z,r,r,w,ry),'#17191d');put(MESH.cyl,trs(x,y,z,r*.45,r*.45,w*1.08,ry),'#9aa1a9')};
+// a bar between two points in the same z plane or on the ground
+function seg(a,b,t,col){
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],flat=Math.hypot(dx,dz),len=Math.hypot(flat,dy)||.01;
+  box((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,len+t*.5,t,t,col,Math.atan2(-dz,dx),Math.atan2(dy,flat));
+}
+function fire3(x,y,z,s){
+  const f=k=>1+.16*Math.sin(clock*11+k*2+x);
+  put(MESH.cone,trs(x,y-s*.45,z,s*.62,s*1.55*f(0),s*.62),'#e03a24',.7,1);
+  put(MESH.cone,trs(x+Math.sin(clock*7+x)*s*.1,y-s*.45,z+s*.3,s*.42,s*1.1*f(1),s*.42),'#ff8a2a',.85,1);
+  put(MESH.cone,trs(x,y-s*.45,z+s*.55,s*.24,s*.7*f(2),s*.24),'#ffe04a',1,1);
+}
+function camera(eye,at,fov,near,far,haze,fogA,fogB){
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]), norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const z=norm(sub(eye,at)), x=norm(cross([0,1,0],z)), y=cross(z,x), t=1/Math.tan(fov/2);
+  const view=[x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+  const proj=[t,0,0,0, 0,t,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0];
+  VP=mul(proj,view); EYE=eye; clear=[]; parent=null;
+  gl.viewport(0,0,glc.width,glc.height); gl.clearColor(0,0,0,0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(loc.vp,false,VP); gl.uniform3fv(loc.eye,eye); gl.uniform3fv(loc.haze,rgb(haze)); gl.uniform2f(loc.fog,fogA,fogB);
+}
+function finish(){
+  gl.depthMask(false);
+  const far=m=>(m[12]-EYE[0])**2+(m[13]-EYE[1])**2+(m[14]-EYE[2])**2;
+  clear.sort((a,b)=>far(b[1])-far(a[1])).forEach(c=>render(...c));
+  gl.depthMask(true);
+}
+function project(x,y,z){
+  const w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15]; if(w<=1)return null;
+  return [((VP[0]*x+VP[4]*y+VP[8]*z+VP[12])/w+1)/2*W, (1-(VP[1]*x+VP[5]*y+VP[9]*z+VP[13])/w)/2*W];
+}
+
+/* ---------- the town ---------- */
+const T=24, ROAD=8;
+const ANGLE={right:0,up:-Math.PI/2,left:Math.PI,down:Math.PI/2};
+let camYaw=ANGLE.up;
+const truckPos=()=>[truck.c+(truck.dir?DIRS[truck.dir][0]*truck.t:0), truck.r+(truck.dir?DIRS[truck.dir][1]*truck.t:0)];
+function engine(x,z,ang,flash){
+  parent=trs(x,0,z,1,1,1,-ang);
+  box(-1,2.2,0,5.6,2.2,3.2,'#e0261c'); box(2.9,2.4,0,2.4,2.6,3.2,'#e0261c');
+  box(3.3,3,0,1.8,1.1,3.3,'#bfe6f7'); box(0,1.25,0,8.4,.4,3.3,'#f4f1e8');
+  for(const s of [-.7,.7])box(-1.1,3.6,s,5.6,.25,.25,'#e4e7ea');
+  for(let i=0;i<6;i++)box(-3.4+i*.95,3.6,0,.2,.2,1.4,'#e4e7ea');
+  const on=flash&&Math.sin(clock*14)>0;
+  box(2.9,3.95,-.8,.7,.45,.8,on?'#4cc3f0':'#d7362b',0,0,1); box(2.9,3.95,.8,.7,.45,.8,on?'#d7362b':'#4cc3f0',0,0,1);
+  for(const a of [-2.6,2.6])for(const s of [-1.55,1.55])wheel(a,.9,s,.9,.7,0);
+  parent=null;
+}
+function townBlock(c,r){
+  const x=c*T+T/2, z=r*T+T/2, lot=T-ROAD, n=Math.abs(c*7+r*13+c*r)%11;
+  const edge=c<0||r<0||c>=N-1||r>=N-1;
+  box(x,.15,z,lot,.3,lot,n===3||edge?'#5f8f5a':'#9a9d98');
+  if(c===STATION.c&&r===STATION.r){
+    box(x,4,z,12,8,12,'#d7362b'); box(x,8.3,z,13,.7,13,'#8f241c');
+    for(const [dx,dz,w,d] of [[0,-6.1,7,.3],[-6.1,0,.3,7]])box(x+dx,2.6,z+dz,w,5,d,'#f4f1e8');
+    box(x+3,11,z+3,3,6,3,'#d7362b'); box(x+3,14.3,z+3,3.8,.7,3.8,'#f2b632');
+  }else if(n===3||edge){
+    for(const [a,b,h] of [[-4,-3,5],[3,1,6.5],[-2,4,4.5]]){box(x+a,1.4,z+b,.8,2.4,.8,'#6b4a30');put(MESH.cone,trs(x+a,2,z+b,2.8,h,2.8),'#2f6b3c')}
+  }else{
+    const h=4+(n*5%9), w=9+n%4, d=9+(n*3%4), col=['#c9b79c','#b9745a','#8fa3b5','#d4c58f','#a9b0a0'][n%5];
+    box(x,h/2,z,w,h,d,col); box(x,h+.25,z,w+.6,.5,d+.6,n%2?'#6d3a32':'#4d5866');
+    for(let y=2.2;y<h-.8;y+=3)box(x,y,z,w+.15,1.2,d+.15,'#31404f');
+  }
+}
+function drawCity(){
+  const [mc,mr]=truckPos(), P=[mc*T,0,mr*T], chase=view==='chase';
+  const F=chase?[Math.cos(camYaw),Math.sin(camYaw)]:[0,-1];
+  if(chase)camera([P[0]-F[0]*25,17,P[2]-F[1]*25],[P[0]+F[0]*20,1,P[2]+F[1]*20],1,1,600,'#c58a72',70,175);
+  else camera([P[0],92,P[2]+62],[P[0],0,P[2]-3],.78,2,600,'#c58a72',150,260);
+  const span=(N-1)*T;
+  box(span/2,-1,span/2,span+400,2,span+400,'#4f7a4a');
+  for(let i=0;i<N;i++){
+    box(i*T,.02,span/2,ROAD,.1,span+ROAD,'#464d59'); box(span/2,.03,i*T,span+ROAD,.1,ROAD,'#464d59');
+  }
+  const near=chase?7:5, cc=Math.round(mc), cr=Math.round(mr);
+  for(let c=cc-near;c<=cc+near;c++)for(let r=cr-near;r<=cr+near;r++){
+    // centre lines
+    if(c>=0&&c<N&&r>=0&&r<N){
+      for(const k of [.38,.62]){if(r<N-1)box(c*T,.1,(r+k)*T,.3,.05,3,'#d9c36a');if(c<N-1)box((c+k)*T,.1,r*T,3,.05,.3,'#d9c36a')}
+    }
+    if(c<-3||r<-3||c>N+1||r>N+1)continue;
+    if((c*T+T/2-EYE[0])*F[0]+(r*T+T/2-EYE[2])*F[1]<-T)continue;
+    townBlock(c,r);
+  }
+  for(const k of blocks){
+    const [a,b]=k.split('-').map(p=>p.split(',').map(Number));
+    const x=(a[0]+b[0])/2*T, z=(a[1]+b[1])/2*T, across=a[1]===b[1];
+    for(let i=0;i<6;i++){
+      const o=-ROAD/2+(i+.5)*ROAD/6;
+      box(x+(across?0:o),1.5,z+(across?o:0),across?.6:ROAD/6,1.4,across?ROAD/6:.6,i%2?'#ffffff':'#f5822a');
+    }
+    for(const o of [-3,3])box(x+(across?0:o),.5,z+(across?o:0),.5,1,.5,'#33383f');
+  }
+  if(fire&&phase!=='idle'){
+    const c=Math.min(fire.c,N-2), r=Math.min(fire.r,N-2), x=c*T+T/2, z=r*T+T/2;
+    if(phase==='driving'){
+      for(const [a,b,s] of [[0,0,5],[-4,3,3.4],[4,-3,3.8]])fire3(x+a,15,z+b,s);
+      for(let i=0;i<6;i++){const t=(i/6+clock*.18)%1;ball(x+Math.sin(i*3)*3,19+t*30,z+Math.cos(i*5)*3,2+t*5,'#33363d',.65*(1-t))}
+      // beacon on the cross street
+      box(fire.c*T,.2,fire.r*T,ROAD,.1,ROAD,'#ffd84a',0,0,1);
+      put(MESH.box,trs(fire.c*T,30,fire.r*T,1.6,60,1.6,clock),'#ff5a36',.45,1);
+    }else if(!fire.saved)box(x,9,z,8,2,8,'#1b1b1b');
+  }
+  engine(P[0],P[2],chase?camYaw:ANGLE[truck.face],phase==='driving');
+  finish();
+}
+
+/* ---------- the fire ground, a side-scroller seen in 3D ---------- */
+let ox=0, oy=0;
+const Y=y=>GROUND-y-oy;
+const R3=(x,y,w,h,z,d,col,glow)=>box(ox+x+w/2,Y(y+h/2),z-d/2,w,h,d,col,0,0,glow);
+const polys={};
+function P3(col,pts,z,d){
+  const k=pts.join(), me=polys[k]||(polys[k]=extrude(pts.map(([x,y])=>[x,-y])));
+  put(me,trs(ox,Y(0),z-d/2,1,1,d),col);
+}
+const wheels3=(xs,y,r,z,d)=>xs.forEach(x=>{for(const k of [z+.5,z-d])wheel(ox+x,Y(y),k,r,2,0)});
+const win=(x,y,w=11,h=11,z=-3)=>{R3(x-w/2-1,y-h/2-1,w+2,h+2,z+.3,.4,'#f4f1e8');R3(x-w/2,y-h/2,w,h,z+.6,.4,'#26323f')};
+const BACKDROP={
+  house(){R3(22,48,56,34,-3,22,'#d9c9a3');P3('#7a3b32',[[17,49],[50,24],[83,49]],-2,24);win(32,57);win(68,57);win(32,72);win(68,72);win(50,40,9,9,-2);R3(44,64,12,18,-2.4,.6,'#5a3b28')},
+  apartment(){R3(24,18,52,64,-3,22,'#a5584a');R3(22,16,56,4,-2,24,'#6d3a32');for(const y of [28,45,62])for(const x of [34,50,66])win(x,y);R3(44,70,12,12,-2.4,.6,'#33251d')},
+  warehouse(){R3(8,40,84,42,-3,28,'#8b98a6');P3('#5d6874',[[6,41],[20,32],[80,32],[94,41]],-2,30);for(const x of [18,34,50,66,82])win(x,58,10,9);R3(20,68,18,14,-2.4,.6,'#4a545f');R3(62,68,18,14,-2.4,.6,'#4a545f')},
+  barn(){P3('#9c2f27',[[24,82],[24,50],[34,36],[50,28],[66,36],[76,50],[76,82]],-3,24);R3(40,60,20,22,-2.4,.6,'#6e201b');for(const [a,b] of [[40,60],[60,40]])seg([ox+a,Y(60),-2],[ox+b,Y(82),-2],1,'#f4f1e8');put(MESH.cyl,trs(ox+83,Y(76),-6,7,7,9),'#d9b64e')},
+  brush(){for(const [x,y] of [[12,74],[25,66],[38,76],[50,64],[63,75],[76,65],[88,73]]){R3(x-1,y,2,82-y,-8,2,'#5b4228');ball(ox+x-4,Y(y+2),-8,6,'#4f6b2f');ball(ox+x+4,Y(y+2),-6,6,'#5d7a34');ball(ox+x,Y(y-2),-9,7,'#6c8a3c')}},
+  dumpster(){R3(22,16,56,66,-16,8,'#6d5a55');for(const x of [30,50,62])win(x,30,9,11,-16);P3('#2f6b4f',[[28,58],[72,58],[68,79],[32,79]],-3,12);R3(27,56,46,4,-2,14,'#23523c');wheels3([36,64],80,2.5,-3,12);ball(ox+78,Y(77),-3,5,'#22252a')},
+  car(){P3('#3d6ea8',[[14,76],[18,66],[30,63],[40,52],[60,52],[66,64],[80,68],[80,76]],-4,16);P3('#bfe6f7',[[34,63],[42,55],[49,55],[49,63]],-3.6,.6);P3('#bfe6f7',[[52,55],[58,55],[62,63],[52,63]],-3.6,.6);P3('#b33a30',[[72,76],[76,62],[88,60],[92,70],[90,77]],-8,16);wheels3([27,66,83],77,6,-4,15)},
+  tanker(){put(MESH.cyl,trs(ox+41,Y(59),-13,10,12,56,Math.PI/2),'#c5ccd3');for(const x of [22,42,62])put(MESH.cyl,trs(ox+x,Y(59),-13,10.4,12.4,1.5,Math.PI/2),'#8f979f');R3(14,68,60,6,-6,14,'#40474f');R3(72,52,18,22,-4,18,'#d98a1f');win(82,59,10,8,-4);R3(36,56,10,8,-2.5,1,'#d7362b');wheels3([20,31,63,83],77,6,-4,16)},
+  transformer(){R3(48,14,4,68,-14,4,'#6b4a30');R3(32,18,36,3,-14,3,'#6b4a30');seg([ox+2,Y(18),-16],[ox+98,Y(18),-16],.6,'#17191d');R3(34,44,32,30,-4,14,'#7d8790');for(const x of [40,46,54,60])R3(x-1,50,2,20,-3,1,'#59626b');for(const x of [40,50,60])ball(ox+x,Y(42),-8,3,'#d8d3c4');P3('#f2b632',[[50,55],[45,65],[55,65]],-2.4,.6);R3(30,74,40,8,-3,16,'#8b8f92')},
+  foodtruck(){R3(20,46,52,30,-4,18,'#e0a030');R3(72,56,16,20,-4,18,'#c7851c');win(80,63,10,8,-4);R3(28,50,34,14,-3.4,.8,'#26323f');for(let i=0;i<8;i++)R3(26+i*4.75,45,4.75,4,0,5,i%2?'#ffffff':'#d7362b');wheels3([30,76],78,5.5,-4,16)}
+};
+function firefighter(m,sc){
+  if(sc.hurt>0&&Math.sin(clock*40)>0)return;
+  const x=m.x, y=GROUND-m.y, f=m.face, swing=Math.sin(m.step)*2.4, air=m.vy!==0;
+  for(const [s,z] of [[-1,-1.2],[1,1.2]]){
+    const foot=[x+(air?s*3:s*swing)*f,y+(air?1.8:.7),z];
+    seg([x,y+5.5,z],foot,1.8,'#22252a'); box(foot[0]+f*.6,foot[1]-.2,z,2.4,1.1,1.7,'#17191d');
+  }
+  box(x,y+8.8,0,4.2,7.4,4.6,'#b8892b'); box(x,y+7,0,4.4,1.1,4.8,'#e9f56a',0,0,1);
+  put(MESH.cyl,trs(x-f*3,y+9.5,0,1.4,1.4,4,0,Math.PI/2),'#6d7680'); box(x-f*3,y+9.5,0,2.4,5.5,2.4,'#6d7680');
+  ball(x+f*.3,y+14.6,0,2.5,'#e8b996'); ball(x,y+16,0,2.9,'#d7362b'); box(x+f*.4,y+15.7,0,7,.8,6,'#a8261d');
+  const n=[x+Math.cos(m.angle)*5*f,y+10+Math.sin(m.angle)*5,0];
+  for(const z of [-2.4,2.4])seg([x,y+11,z],[(x+n[0])/2,(y+10+n[1])/2,z*.3],1.5,'#b8892b');
+  seg([x+Math.cos(m.angle)*2*f,y+10+Math.sin(m.angle)*2,0],n,1.5,'#cfd6dd');
+}
+function drawScene(){
+  const sc=scene, m=sc.man, cam=sc.cam, outdoors=fire.type.id==='brush'||fire.type.id==='barn';
+  // a straight-on camera, so the z=0 plane matches the 100 by 100 play area exactly
+  camera([cam+50,GROUND-50,150],[cam+50,GROUND-50,0],2*Math.atan(50/150),5,700,'#7d5560',170,420);
+  box(LEN/2,-2,-45,LEN+300,4,170,outdoors?'#556b34':'#464b52');
+  if(!outdoors)box(LEN/2,.1,-26,LEN+300,.5,7,'#8b8f92');
+  for(let x=-40;x<LEN+60;x+=16)if(x>cam-30&&x<cam+130)box(x+4,.1,11,8,.3,1.2,outdoors?'#6b8240':'#d9c36a');
+  for(let i=-3;i<18;i++){
+    const x=i*29, h=22+Math.abs(i*37%31);
+    if(x<cam-70||x>cam+170)continue;
+    box(x,h/2,-105,22,h,16,'#39344f');
+    for(let y=6;y<h-3;y+=8)for(const dx of [-5,4])box(x+dx,y,-96.8,3,3,.4,'#c9a85a',0,0,1);
+  }
+  // your engine at the start
+  box(0,12,-12,18,11,11,'#e0261c'); box(12,12.5,-12,7,12,11,'#e0261c'); box(13.5,15,-12,5,5,11.4,'#bfe6f7');
+  box(0,19,-12,17,1,5,'#e4e7ea'); box(4,7,-12,26,1.6,11.4,'#f4f1e8');
+  for(const x of [-5,11])for(const z of [-6,-18])wheel(x,4.5,z,4.5,3,0);
+  const mid=[(12+m.x)/2,1,7];
+  seg([12,5,-6],mid,1.4,'#c9a227'); seg(mid,[m.x-3*m.face,1,3],1.4,'#c9a227'); seg([m.x-3*m.face,1,3],[m.x,GROUND-m.y+8,2],1.4,'#c9a227');
+  ox=MAIN; oy=2; BACKDROP[fire.type.id](); ox=0; oy=0;
+  for(const c of sc.crates){
+    box(c.x,c.h/2,0,c.w,c.h,8,'#8a6238');
+    for(const [a,b] of [[0,c.h],[c.h,0]])seg([c.x-c.w/2,a,4.2],[c.x+c.w/2,b,4.2],.8,'#c49a64');
+  }
+  for(const f of sc.spots)if(f.h>0)fire3(f.x,GROUND-f.y,0,4+f.h*.08);
+  firefighter(m,sc);
+  for(const d of sc.drops)ball(d.x,GROUND-d.y,0,.7+(1.5-d.life)*.8,COLOR[d.kind],1,.6);
+  for(const e of sc.embers){fire3(e.x,GROUND-e.y,0,2.4)}
+  for(const q of sc.puffs)ball(q.x+Math.sin(q.y*.3)*2,GROUND-q.y,2,3.6,q.c,Math.max(.01,q.a*.55));
+  finish();
+}
+function sceneHud(){
+  const sc=scene, m=sc.man;
+  g.save(); g.scale(W/100,W/100);
+  meter(2,'DAMAGE '+Math.round(sc.damage)+'%',sc.damage,'#d7362b',30);
+  meter(35,'HEALTH',sc.health,'#2f8f55',30);
+  meter(68,sc.empty?'REFILLING':'TANK',sc.tank,sc.empty?'#8a8f96':'#2a8fc0',30);
+  // strip showing you and every fire along the street
+  rect(4,14,92,1.4,'rgba(255,255,255,.35)');
+  for(const f of sc.spots)if(f.h>0)disc(4+f.x/LEN*92,14.7,1.2,'#ff9a2e');
+  rect(3+m.x/LEN*92,12.7,2,4,'#fff');
+  if(phase==='spraying'&&sc.warn>0)text('Wrong agent! It is flaring up',50,22,5,'#ffd84a');
+  if(phase==='briefing')text(fire.type.name.toUpperCase(),50,22,5.5,'#fff');
+  g.restore();
+}
+
+/* ---------- 2D overlay: signs, compass, overview map ---------- */
+function sign(t,x,y,on,size){
+  g.font=`700 ${size}px 'Barlow Semi Condensed',sans-serif`;
+  const w=g.measureText(t).width+10; x=Math.max(w/2+2,Math.min(W-w/2-2,x));
+  rect(x-w/2,y-size*.75,w,size*1.5,on?'#d7362b':'#1d6b4a'); text(t,x,y,size,'#fff');
+}
+const COMPASS={up:'North',down:'South',left:'West',right:'East'};
+function cityHud(){
+  const [mc,mr]=truckPos(), size=Math.max(11,Math.min(18,W*.032)), lit=fire&&phase==='driving';
+  const upDown=truck.face==='up'||truck.face==='down', d=DIRS[truck.face];
+  const c=truck.c, r=truck.r;
+  // name the next few cross streets on the road ahead
+  for(let k=3;k>=1;k--){
+    const x=c+d[0]*k, y=r+d[1]*k; if(!inside(x,y))continue;
+    const right=view==='chase'?[-d[1],d[0]]:[upDown?1:0,upDown?0:1];
+    const p=project(x*T+right[0]*6,7,y*T+right[1]*6); if(!p||p[1]<size*3||p[1]>W-size)continue;
+    sign(upDown?AVES[y]+' Ave':STREETS[x]+' St',p[0],p[1],lit&&(upDown?fire.r===y:fire.c===x),size*(k===1?1:.85));
+  }
+  sign(`${COMPASS[truck.face]} on ${upDown?STREETS[c]+' St':AVES[r]+' Ave'}`,W/2,size*1.2,lit&&(upDown?fire.c===c:fire.r===r),size*1.1);
+  if(lit){const p=project(fire.c*T,18,fire.r*T);if(p&&p[0]>0&&p[0]<W&&p[1]>size*3&&p[1]<W*.8)sign('FIRE',p[0],p[1],true,size)}
+  miniMap(mc,mr); compass();
+}
+function compass(){
+  const R=Math.max(34,W*.085), x=W-R-8, y=W-R-8, rot=view==='chase'?-camYaw-Math.PI/2:0;
+  disc(x,y,R+4,'#f2b632'); disc(x,y,R,'#17283a');
+  const f=Math.max(10,R*.28);
+  ['E','S','W','N'].forEach((l,i)=>{const a=i*Math.PI/2+rot;text(l,x+Math.cos(a)*R*.75,y+Math.sin(a)*R*.75,f,l==='N'?'#ff7a6e':'#fff')});
+  if(!(fire&&phase==='driving')){disc(x,y,3,'#fff');return}
+  g.save(); g.translate(x,y); g.rotate(Math.atan2(heading().dy,heading().dx)+rot);
+  poly('#ff5a36',[[R*.6,0],[-R*.1,-R*.24],[0,0],[-R*.1,R*.24]]);
+  line('#ff5a36',R*.1,[[-R*.5,0],[0,0]]);
+  g.restore(); disc(x,y,3,'#fff');
+}
+function miniMap(mx,my){
+  const side=Math.max(68,W*.19), x=8, y=W-side-8, at=(c,r)=>[x+4+c/(N-1)*(side-8),y+4+r/(N-1)*(side-8)];
+  rect(x,y,side,side,'#17283a');
+  const [sx,sy]=at(STATION.c,STATION.r); rect(sx-2.5,sy-2.5,5,5,'#f2b632');
+  if(fire&&phase==='driving')disc(...at(fire.c,fire.r),3.5+Math.sin(clock*8),'#ff5a36');
+  g.save(); g.translate(...at(mx,my)); g.rotate(ANGLE[truck.face]); poly('#4cc3f0',[[6,0],[-4,-4],[-4,4]]); g.restore();
+}
+
+function draw(){
+  g.clearRect(0,0,W,W);
+  const close=phase==='briefing'||phase==='spraying';
+  glc.classList.toggle('night',close);
+  if(!has3D){text('This game needs 3D graphics (WebGL).',W/2,W/2,18,'#fff');return}
+  if(close){drawScene();sceneHud()}else{drawCity();cityHud()}
+}
+const has3D=initGL();
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+new ResizeObserver(()=>{size();draw()}).observe(cv);
+size(); panel(); requestAnimationFrame(loop);
+
+window.__dbld={state:()=>({phase,fire,blocks:[...blocks],scene,agent,held,view,truck:{...truck},timeLeft,timeMax,...S})};
+})();
+</script>
+
+</body></html>
