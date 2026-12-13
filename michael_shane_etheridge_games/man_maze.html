@@ -1,0 +1,498 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Man Maze</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: full-screen first-person view, HUD on top, touch pad at bottom. Single torch-lit look. */
+:root{--bg:#0d0b10;--panel:rgba(18,14,20,.9);--fg:#efe6d6;--muted:#a99f91;--torch:#ffb347;--exit:#5df2a0;
+ --display:'Pirata One',Georgia,serif;--body:'Space Grotesk',system-ui,sans-serif;color-scheme:dark}
+html,body{height:100%;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden;user-select:none;-webkit-user-select:none}
+#game{position:relative;width:100%;height:100%;overflow:hidden}
+#view{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#hud{position:absolute;top:10px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+#stats{background:var(--panel);padding:8px 12px;border-radius:4px;font-variant-numeric:tabular-nums;font-size:14px;line-height:1.5}
+#stats b{color:var(--torch)}
+#map{background:var(--panel);border:1px solid #4a3b2c;width:150px;height:150px;max-width:36vw;max-height:36vw}
+#pad{position:absolute;bottom:12px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:none;justify-content:space-between;pointer-events:none}
+#pad div{display:grid;grid-template-columns:repeat(2,64px);gap:8px;pointer-events:auto}
+#pad button{height:58px;padding:0;font-size:22px;touch-action:none}
+@media (pointer:coarse){#pad{display:flex}}
+button{font-family:var(--body);font-weight:700;font-size:15px;color:var(--fg);background:var(--panel);border:1px solid #6b5338;border-radius:4px;padding:10px 18px;cursor:pointer}
+button:hover{border-color:var(--torch)}
+button:focus-visible{outline:2px solid var(--torch);outline-offset:2px}
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,6,10,.72);padding:16px;overflow:auto}
+.card{max-width:420px;width:100%;text-align:center;margin:auto}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(56px,15vw,96px);margin:0 0 8px;color:var(--torch);line-height:1}
+p{margin:8px 0;line-height:1.5}
+.small{color:var(--muted);font-size:13px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+#win h1{color:var(--exit)}
+#win.dead h1{color:#ff6257}
+meter{width:110px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Space+Grotesk:wght@400;700&display=swap">
+
+<div id="game">
+  <canvas id="view" aria-label="First-person view of the maze"></canvas>
+  <div id="hud" hidden>
+    <div id="stats">Level <b id="level">1</b><br>Time <b id="time">0:00</b><br>Steps <b id="steps">0</b><br>Health <b id="hp">100</b><br><meter id="hpBar" min="0" max="100" low="35" high="65" optimum="100" value="100" aria-label="Health"></meter><br>Aliens zapped <b id="kills">0</b><br><span class="small">Space shoot · M map<br>P pause · N music<br>Esc menu</span></div>
+    <canvas id="map" width="150" height="150" aria-label="Map of explored areas"></canvas>
+  </div>
+  <div id="pad">
+    <div><button data-k="KeyW" aria-label="Forward" style="grid-column:1/3">▲</button><button data-k="KeyA" aria-label="Step left">⇠</button><button data-k="KeyD" aria-label="Step right">⇢</button><button data-k="KeyS" aria-label="Back" style="grid-column:1/3">▼</button></div>
+    <div style="align-self:flex-end"><button id="touchPause" style="grid-column:1/3">PAUSE</button><button data-k="Space" style="grid-column:1/3">FIRE</button><button data-k="ArrowLeft" aria-label="Turn left">↶</button><button data-k="ArrowRight" aria-label="Turn right">↷</button></div>
+  </div>
+  <div id="paused" class="screen" hidden><div class="card">
+    <h1>Paused</h1>
+    <p>Press P to keep going.</p>
+    <div class="row"><button id="unpause">Resume (P)</button></div>
+  </div></div>
+  <div id="menu" class="screen"><div class="card">
+    <h1>Man Maze</h1>
+    <p>You are trapped inside. Find the glowing green door and walk through it. Aliens are loose, so blast them before they reach you.</p>
+    <div class="row"><button data-size="6">Easy</button><button data-size="10">Medium</button><button data-size="16">Hard</button></div>
+    <div class="row"><button id="resume" hidden>Resume game</button><button id="musicBtn" aria-pressed="true">Music: On</button></div>
+    <p class="small">Move: W S or ↑ ↓ · Step sideways: A D<br>Turn: ← → or drag the mouse · Run: Shift<br>Shoot: Space · Pause: P · Music on or off: N<br>After escaping, press Enter for the next level<br>On a phone, use the on-screen buttons.</p>
+  </div></div>
+  <div id="win" class="screen" hidden><div class="card">
+    <h1 id="endTitle">Escaped!</h1>
+    <p id="result"></p>
+    <div class="row"><button id="again">Play a new maze</button><button id="toMenu">Change difficulty</button></div>
+  </div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const view=$('view'),ctx=view.getContext('2d'),mapC=$('map'),mctx=mapC.getContext('2d');
+const T=64,FOV=0.66;
+let W=480,H=300,img,buf,zbuf;
+let grid,N,px,py,ang,state='menu',elapsed=0,dist=0,size=10,level=1,seen,showMap=true,exit,last=0;
+const keys={};
+
+// Background music, synthesized live: low drone, slow bass, sparse echoing bells
+let ac,master,echo,musicOn=true,beat=0,nextTime=0;
+try{musicOn=localStorage.getItem('manmaze-music')!=='off'}catch(_){}
+const freq=m=>440*2**((m-69)/12);
+function note(m,t,len,vol,type,out){
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=freq(m);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+Math.min(.4,len*.1));
+  g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g);for(const dest of out)g.connect(dest);
+  o.start(t);o.stop(t+len+.05);
+}
+const roots=[45,41,38,40]; // A, F, D, E
+const bells=[[69,0,72,0,76,0,0,0],[72,0,0,69,0,65,0,0],[65,0,69,0,74,0,72,0],[71,0,68,0,0,64,0,0]];
+function schedule(){
+  if(!musicOn||ac.state!=='running')return;
+  if(nextTime<ac.currentTime)nextTime=ac.currentTime+.1;
+  while(nextTime<ac.currentTime+.6){
+    const bar=(beat>>3)%4,i=beat%8,r=roots[bar];
+    if(i===0){note(r-12,nextTime,4.2,.16,'sine',[master]);note(r,nextTime,4.2,.07,'triangle',[master]);note(r+7.08,nextTime,4.2,.04,'triangle',[master])}
+    if(i===0||i===5)note(r,nextTime,.9,.14,'triangle',[master]);
+    if(bells[bar][i])note(bells[bar][i],nextTime,1.6,.09,'sine',[master,echo]);
+    beat++;nextTime+=.5;
+  }
+}
+function startAudio(){
+  if(!ac){
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    ac=new AC();master=ac.createGain();master.gain.value=musicOn?.7:0;master.connect(ac.destination);
+    echo=ac.createDelay(1);echo.delayTime.value=.375;
+    const fb=ac.createGain();fb.gain.value=.4;echo.connect(fb);fb.connect(echo);echo.connect(master);
+    setInterval(schedule,100);
+  }
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+}
+function showMusic(){$('musicBtn').textContent='Music: '+(musicOn?'On':'Off');$('musicBtn').setAttribute('aria-pressed',musicOn)}
+function toggleMusic(){
+  musicOn=!musicOn;
+  try{localStorage.setItem('manmaze-music',musicOn?'on':'off')}catch(_){}
+  startAudio();if(master)master.gain.value=musicOn?.7:0;
+  showMusic();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)ac?.suspend();else if(ac&&state!=='paused')startAudio()});
+
+// Sound effects
+function sfx(from,to,len,type,vol){
+  if(!ac||ac.state!=='running')return;
+  const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len);
+}
+
+// Aliens and blaster
+let aliens=[],spawnIn=0,health=100,kills=0,cooldown=0,flash=0,hurt=0;
+const alienArt=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');
+  const oval=(x,y,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+  g.strokeStyle='#5fbf45';g.lineWidth=4;g.lineCap='round';
+  for(const [a,b,x,y] of [[24,40,7,32],[40,40,57,32],[27,50,20,62],[37,50,44,62],[24,10,17,3],[40,10,47,3]]){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.stroke()}
+  oval(17,3,3,3,'#ff5fd2');oval(47,3,3,3,'#ff5fd2');
+  oval(32,44,11,13,'#4a9c38');oval(32,22,20,17,'#7ee05a');
+  oval(23,21,7,9,'#140a1c');oval(41,21,7,9,'#140a1c');oval(25,18,2,3,'#fff');oval(43,18,2,3,'#fff');
+  oval(32,33,7,3,'#2a0c14');g.fillStyle='#fff';g.fillRect(28,31,2,3);g.fillRect(34,31,2,3);
+  return g.getImageData(0,0,T,T).data;
+})();
+// Medium and Hard use a nastier breed: horns, glowing eyes, claws and a mouth full of fangs
+const scaryArt=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');
+  const poly=(col,pts)=>{g.fillStyle=col;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.fill()};
+  const line=(col,w,pts)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()};
+  for(const m of [1,-1]){
+    g.setTransform(m,0,0,1,m<0?T:0,0);
+    line('#4d3a5c',5,[[22,36],[8,28],[5,44]]);                      // arm
+    for(const x of [0,5,10])line('#e8e0c8',2,[[5,43],[x,55]]);      // claws
+    line('#3b2c4a',5,[[27,48],[18,54],[22,63]]);                    // leg
+    poly('#c9bfa6',[[21,12],[6,0],[15,18]]);                        // horn
+    poly('#3b2c4a',[[17,30],[7,19],[22,24]]);                       // shoulder spike
+  }
+  g.setTransform(1,0,0,1,0,0);
+  poly('#3b2c4a',[[20,30],[44,30],[39,53],[25,53]]);
+  for(const y of [41,45,49])line('#7a628c',1,[[26,y],[32,y+2],[38,y]]);
+  poly('#5a456b',[[32,5],[46,11],[50,23],[43,38],[32,43],[21,38],[14,23],[18,11]]);
+  poly('#ff2a1a',[[18,15],[30,22],[20,23]]);poly('#ff2a1a',[[46,15],[34,22],[44,23]]);
+  poly('#ff2a1a',[[29,11],[32,9],[35,11],[32,15]]);
+  poly('#1c0208',[[19,27],[32,29],[45,27],[40,39],[32,42],[24,39]]);
+  for(let x=21;x<43;x+=5)poly('#f4eeda',[[x,27],[x+4,27],[x+2,34]]);
+  for(let x=24;x<39;x+=5)poly('#f4eeda',[[x,40],[x+4,40],[x+2,33]]);
+  return g.getImageData(0,0,T,T).data;
+})();
+// Hard only: a black hulk with scythe arms, a swarm of eyes and a jaw that splits its body open
+const nightmareArt=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');
+  const poly=(col,pts)=>{g.fillStyle=col;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.fill()};
+  const line=(col,w,pts)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));g.stroke()};
+  for(const m of [1,-1]){
+    g.setTransform(m,0,0,1,m<0?T:0,0);
+    line('#241a22',5,[[20,28],[9,9]]);                               // raised arm
+    poly('#d9d2c0',[[9,6],[1,16],[0,36],[5,20],[13,12]]);            // scythe blade
+    line('#2e1c26',3,[[20,40],[8,44],[3,63]]);                       // spider legs
+    line('#2e1c26',3,[[23,47],[16,53],[17,63]]);
+    for(const [a,b,x,y] of [[24,12,16,1],[28,9,25,0],[18,22,10,19]])poly('#8f8478',[[a-2,b+3],[x,y],[a+3,b]]); // spines
+  }
+  g.setTransform(1,0,0,1,0,0);
+  poly('#1d131c',[[32,5],[45,11],[52,25],[46,47],[37,57],[32,52],[27,57],[18,47],[12,25],[19,11]]);
+  poly('#7d0a12',[[32,24],[42,30],[39,45],[32,55],[25,45],[22,30]]);  // split jaw
+  poly('#120004',[[32,28],[37,33],[36,43],[32,50],[28,43],[27,33]]);
+  for(let y=29;y<48;y+=4){const w=y<44?9:6;
+    poly('#f4eeda',[[32-w,y],[31,y+2],[32-w,y+3]]);poly('#f4eeda',[[32+w,y+2],[33,y+4],[32+w,y+5]])}
+  for(const [x,y,w,h] of [[21,17,7,4],[36,17,7,4],[29,10,6,4],[18,24,3,3],[43,24,3,3],[26,23,3,2],[35,23,3,2]]){
+    g.fillStyle='#ff1c08';g.fillRect(x,y,w,h);
+    if(w>4){g.fillStyle='#ffd23c';g.fillRect(x+w/2-1,y,2,h)}
+  }
+  return g.getImageData(0,0,T,T).data;
+})();
+const scary=()=>size>6,nightmare=()=>size>10;
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+function distances(){
+  const sx=px|0,sy=py|0,d=new Int16Array(N*N).fill(-1),q=[[sx,sy]];d[sy*N+sx]=0;
+  for(let i=0;i<q.length;i++){
+    const [x,y]=q[i];
+    for(const [dx,dy] of DIRS){const a=x+dx,b=y+dy;if(grid[b]?.[a]===0&&d[b*N+a]<0){d[b*N+a]=d[y*N+x]+1;q.push([a,b])}}
+  }
+  return d;
+}
+function spawn(){
+  const d=distances(),spots=[];
+  for(let i=0;i<d.length;i++)if(d[i]>=4&&d[i]<=9)spots.push(i);
+  if(!spots.length)return;
+  const i=spots[Math.random()*spots.length|0],x=i%N+.5,y=(i/N|0)+.5;
+  aliens.push({x,y,tx:x,ty:y,hp:2,bite:.5,pain:0});
+  if(nightmare()){sfx(1300,180,.9,'sawtooth',.13);sfx(1370,150,.9,'square',.07);sfx(70,32,1.6,'sawtooth',.28)}
+  else if(scary()){sfx(110,45,1,'sawtooth',.22);sfx(117,48,1,'square',.08)}
+  else sfx(180,620,.5,'sawtooth',.08);
+}
+function clearShot(x,y){
+  const n=Math.ceil(Math.hypot(x-px,y-py)*20);
+  for(let i=1;i<n;i++)if(grid[(py+(y-py)*i/n)|0][(px+(x-px)*i/n)|0])return false;
+  return true;
+}
+function shoot(){
+  if(state!=='play'||cooldown>0)return;
+  cooldown=.3;flash=.08;sfx(900,90,.18,'square',.12);
+  let target=null,near=1e9;
+  for(const a of aliens){
+    const rx=a.x-px,ry=a.y-py,ahead=rx*Math.cos(ang)+ry*Math.sin(ang),off=Math.abs(ry*Math.cos(ang)-rx*Math.sin(ang));
+    if(ahead>0&&off<.32&&ahead<near&&clearShot(a.x,a.y)){target=a;near=ahead}
+  }
+  if(!target)return;
+  target.pain=.15;
+  if(--target.hp<=0){aliens.splice(aliens.indexOf(target),1);kills++;sfx(500,40,.4,'sawtooth',.15)}
+}
+function updateAliens(dt){
+  cooldown-=dt;flash-=dt;hurt-=dt;
+  if(keys.Space)shoot();
+  spawnIn-=dt;
+  if(spawnIn<=0){if(aliens.length<(size>10?3:2))spawn();spawnIn=9+Math.random()*8}
+  if(!aliens.length)return;
+  const d=distances();
+  for(const a of aliens){
+    a.pain-=dt;
+    const gap=Math.hypot(px-a.x,py-a.y);
+    if(gap<.75){
+      a.bite-=dt;
+      if(a.bite<=0){a.bite=1.1;health=Math.max(0,health-10);hurt=.35;sfx(scary()?260:140,scary()?35:50,scary()?.4:.25,'sawtooth',.2);
+        if(nightmare())sfx(900,100,.3,'square',.1)}
+      continue;
+    }
+    a.bite=Math.max(a.bite,.4);
+    const cx=a.x|0,cy=a.y|0;
+    let gx=a.tx,gy=a.ty;
+    if(cx===(px|0)&&cy===(py|0)){gx=px;gy=py;a.tx=cx+.5;a.ty=cy+.5}
+    else if(Math.hypot(a.tx-a.x,a.ty-a.y)<.05){
+      for(const [dx,dy] of DIRS){
+        const v=d[(cy+dy)*N+cx+dx];
+        if(v>=0&&v<d[cy*N+cx]){gx=a.tx=cx+dx+.5;gy=a.ty=cy+dy+.5;break}
+      }
+    }
+    const len=Math.hypot(gx-a.x,gy-a.y),step=Math.min(len,1.1*dt);
+    if(len>0){a.x+=(gx-a.x)/len*step;a.y+=(gy-a.y)/len*step}
+  }
+}
+function drawAliens(time,dx,dy,plane,focal,hz){
+  const list=aliens.map(a=>({a,depth:(a.x-px)*dx+(a.y-py)*dy,lat:(a.y-py)*dx-(a.x-px)*dy}))
+    .filter(o=>o.depth>.15).sort((p,q)=>q.depth-p.depth);
+  for(const {a,depth,lat} of list){
+    const art=nightmare()?nightmareArt:scary()?scaryArt:alienArt,full=focal/depth,h=full*(nightmare()?1:scary()?.95:.8),
+      twitch=nightmare()?Math.sin(time/43+a.y*7)*Math.sin(time/131)*full*.035:0,mid=W/2*(1+lat/(depth*plane))+twitch,left=mid-h/2;
+    const top=hz+full/2-h-full*.05*(1+Math.sin(time/180+a.x*3));
+    const l=Math.max(.45,Math.min(1.1,2/(1+depth*.3)));
+    for(let x=Math.max(0,Math.ceil(left));x<Math.min(W,left+h);x++){
+      if(depth>=zbuf[x])continue;
+      const u=Math.min(T-1,(x-left)/h*T|0);
+      for(let y=Math.max(0,Math.ceil(top));y<Math.min(H,top+h);y++){
+        const ti=(Math.min(T-1,(y-top)/h*T|0)*T+u)*4;
+        if(art[ti+3]<128)continue;
+        // Red eyes keep glowing in the dark
+        const lit=art[ti]>230&&art[ti+1]<80?1.15:l;
+        const i=(y*W+x)*4,white=a.pain>0?170:0;
+        buf[i]=art[ti]*lit+white;buf[i+1]=art[ti+1]*lit+white;buf[i+2]=art[ti+2]*lit+white;
+      }
+    }
+  }
+}
+function drawGun(){
+  const u=Math.min(W,H)/300,kick=Math.max(0,flash)*120*u,x=W/2,y=H+kick;
+  const poly=(col,pts)=>{ctx.fillStyle=col;ctx.beginPath();pts.forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](x+a*u,y+b*u));ctx.fill()};
+  poly('#3b3f4c',[[-34,0],[-14,-76],[14,-76],[34,0]]);
+  poly('#6d7488',[[-12,-20],[-7,-92],[7,-92],[12,-20]]);
+  poly('#5df2a0',[[-3,-30],[-2,-80],[2,-80],[3,-30]]);
+  if(flash>0){ctx.fillStyle='#d8fff0';ctx.beginPath();ctx.arc(x,y-98*u,13*u,0,7);ctx.fill();
+    ctx.strokeStyle='#5df2a0';ctx.lineWidth=3*u;ctx.beginPath();ctx.moveTo(x,y-98*u);ctx.lineTo(x,H/2);ctx.stroke()}
+  ctx.fillStyle='#efe6d6';ctx.fillRect(x-6,H/2,4,1);ctx.fillRect(x+3,H/2,4,1);ctx.fillRect(x,H/2-6,1,4);ctx.fillRect(x,H/2+3,1,4);
+  if(nightmare()&&aliens.some(a=>Math.hypot(a.x-px,a.y-py)<3)){
+    const v=ctx.createRadialGradient(x,H/2,Math.min(W,H)*.3,x,H/2,Math.max(W,H)*.65);
+    v.addColorStop(0,'rgba(90,0,0,0)');v.addColorStop(1,`rgba(90,0,0,${.55+.2*Math.sin(performance.now()/160)})`);
+    ctx.fillStyle=v;ctx.fillRect(0,0,W,H)}
+  if(hurt>0){ctx.fillStyle=`rgba(220,30,30,${hurt})`;ctx.fillRect(0,0,W,H)}
+}
+
+// Procedural textures, stored as RGB triples
+function tex(fn){const a=new Uint8ClampedArray(T*T*3);for(let y=0;y<T;y++)for(let x=0;x<T;x++)a.set(fn(x,y),(y*T+x)*3);return a}
+const noise=()=>Math.random()*24-12;
+const brick=tex((x,y)=>{const row=y>>4,o=(x+(row&1)*16)%32,n=noise();return (y%16<2||o<2)?[60+n,54+n,52+n]:[148+n,82+n,58+n]});
+const floorT=tex((x,y)=>{const n=noise(),e=(x%32<2||y%32<2)?-30:0;return[88+n+e,80+n+e,70+n+e]});
+const ceilT=tex((x,y)=>{const n=noise();return[48+n,42+n,50+n]});
+const door=tex((x,y)=>{if(x<6||x>57||y<5)return[90,86,80];if(x%13<2)return[20,110,70];const g=1-Math.hypot(x-32,y-30)/60;return[40+90*g,150+100*g,100+80*g]});
+
+function makeMaze(n){
+  N=n*2+1;grid=Array.from({length:N},()=>Array(N).fill(1));
+  const stack=[[1,1]];grid[1][1]=0;
+  while(stack.length){
+    const [x,y]=stack[stack.length-1];
+    const nb=[[2,0],[-2,0],[0,2],[0,-2]].map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([a,b])=>a>0&&b>0&&a<N-1&&b<N-1&&grid[b][a]===1);
+    if(!nb.length){stack.pop();continue}
+    const [a,b,dx,dy]=nb[Math.random()*nb.length|0];
+    grid[y+dy/2][x+dx/2]=0;grid[b][a]=0;stack.push([a,b]);
+  }
+  // Exit goes in the outer wall beside the edge cell farthest from the start
+  const d={'1,1':0},q=[[1,1]];let best=null,bd=-1;
+  for(let i=0;i<q.length;i++){
+    const [x,y]=q[i],k=d[x+','+y];
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const a=x+dx,b=y+dy;
+      if(grid[b][a]===0&&d[a+','+b]===undefined){d[a+','+b]=k+1;q.push([a,b])}
+    }
+    if(k>bd){
+      const out=x===N-2?[N-1,y]:y===N-2?[x,N-1]:x===1&&y>1?[0,y]:y===1&&x>1?[x,0]:null;
+      if(out){best=out;bd=k}
+    }
+  }
+  exit=best;grid[exit[1]][exit[0]]=2;
+}
+
+function start(n){
+  startAudio();
+  size=n;makeMaze(Math.min(24,n+(level-1)*2));$('level').textContent=level;px=py=1.5;ang=grid[1][2]===0?0:Math.PI/2;
+  elapsed=0;dist=0;seen=new Set();aliens=[];spawnIn=6;health=100;kills=0;cooldown=flash=hurt=0;for(const k in keys)keys[k]=false;state='play';
+  $('menu').hidden=$('win').hidden=true;$('hud').hidden=false;
+  document.activeElement.blur();
+}
+function togglePause(){
+  if(state==='play'){
+    state='paused';for(const k in keys)keys[k]=false;
+    if(document.pointerLockElement)document.exitPointerLock();
+    ac?.suspend();$('paused').hidden=false;
+  }else if(state==='paused'){state='play';startAudio();$('paused').hidden=true;document.activeElement.blur()}
+}
+function openMenu(){$('paused').hidden=true;state='menu';startAudio();for(const k in keys)keys[k]=false;$('menu').hidden=false;$('win').hidden=true;$('resume').hidden=!seen||!seen.size}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function finish(dead){
+  state='win';for(const k in keys)keys[k]=false;
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('endTitle').textContent=dead?'Game Over':'Escaped!';
+  $('again').textContent=dead?'Try again (Enter)':'Next level (Enter)';$('win').classList.toggle('dead',!!dead);
+  $('result').textContent=(dead?`The aliens got you after ${fmt(elapsed)}.`:`You found the exit in ${fmt(elapsed)} after ${Math.round(dist)} steps.`)+` Aliens zapped: ${kills}.`;
+  $('win').hidden=false;
+}
+
+function blocked(x,y){
+  const r=.2;let hit=0;
+  for(const [dx,dy] of [[-r,-r],[r,-r],[-r,r],[r,r]]){
+    const c=grid[Math.floor(y+dy)]?.[Math.floor(x+dx)]??1;
+    if(c===2)return 2;if(c)hit=1;
+  }
+  return hit;
+}
+function update(dt){
+  elapsed+=dt;
+  const down=(...k)=>k.some(c=>keys[c])?1:0;
+  ang+=(down('ArrowRight','KeyE')-down('ArrowLeft','KeyQ'))*2.4*dt;
+  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),s=down('KeyD')-down('KeyA');
+  if(f||s){
+    const sp=(down('ShiftLeft','ShiftRight')?3.6:2.2)*dt/Math.hypot(f,s);
+    const mx=(Math.cos(ang)*f-Math.sin(ang)*s)*sp,my=(Math.sin(ang)*f+Math.cos(ang)*s)*sp;
+    const ox=px,oy=py;
+    let h=blocked(px+mx,py);if(h===2)return finish();if(!h)px+=mx;
+    h=blocked(px,py+my);if(h===2)return finish();if(!h)py+=my;
+    dist+=Math.hypot(px-ox,py-oy);
+  }
+  const cx=px|0,cy=py|0;
+  for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++)seen.add(x+','+y);
+  updateAliens(dt);
+  if(health<=0)return finish(true);
+  $('hp').textContent=$('hpBar').value=health;$('kills').textContent=kills;
+  $('time').textContent=fmt(elapsed);$('steps').textContent=Math.round(dist);
+}
+
+function resize(){
+  const cw=view.clientWidth||800,ch=view.clientHeight||500;
+  const k=Math.min(1,560/cw);W=Math.max(160,cw*k|0);H=Math.max(120,ch*k|0);
+  view.width=W;view.height=H;img=ctx.createImageData(W,H);buf=img.data;zbuf=new Float32Array(W);
+}
+function put(i,t,ti,l){buf[i]=t[ti]*l;buf[i+1]=t[ti+1]*l*.93;buf[i+2]=t[ti+2]*l*.84;buf[i+3]=255}
+
+function render(time){
+  const dx=Math.cos(ang),dy=Math.sin(ang);
+  // Keep a consistent field of view on both tall and wide screens
+  const plane=Math.max(.45,Math.min(1,FOV*(W/H)/1.6));
+  const cx=-dy*plane,cy=dx*plane,focal=W/(2*plane),hz=H>>1;
+  const flick=1+Math.sin(time/90)*.025+Math.sin(time/37)*.015;
+  const light=d=>Math.min(1.15,1.7/(1+d*.38))*flick;
+  // Floor and ceiling
+  for(let y=hz;y<H;y++){
+    const d=.5*focal/(y-hz+.5),l=light(d);
+    let fx=px+d*(dx-cx),fy=py+d*(dy-cy);
+    const sx=2*d*cx/W,sy=2*d*cy/W;
+    for(let x=0;x<W;x++,fx+=sx,fy+=sy){
+      const ti=((((fy*T)&(T-1))*T)+((fx*T)&(T-1)))*3;
+      put((y*W+x)*4,floorT,ti,l);
+      const m=H-1-y;put((m*W+x)*4,ceilT,ti,l);
+    }
+  }
+  // Walls (grid ray march)
+  for(let x=0;x<W;x++){
+    const c=2*x/W-1,rx=dx+cx*c,ry=dy+cy*c;
+    let mx=px|0,my=py|0,side=0,hit=0;
+    const ddx=Math.abs(1/rx),ddy=Math.abs(1/ry),stx=rx<0?-1:1,sty=ry<0?-1:1;
+    let sdx=(rx<0?px-mx:mx+1-px)*ddx,sdy=(ry<0?py-my:my+1-py)*ddy;
+    while(!hit){
+      if(sdx<sdy){sdx+=ddx;mx+=stx;side=0}else{sdy+=ddy;my+=sty;side=1}
+      hit=grid[my]?.[mx]??1;
+    }
+    const d=Math.max(.05,side?sdy-ddy:sdx-ddx);zbuf[x]=d;
+    let u=side?px+d*rx:py+d*ry;u-=Math.floor(u);
+    if((!side&&rx<0)||(side&&ry>0))u=1-u;
+    const tx=Math.min(T-1,u*T|0),h=focal/d,top=hz-h/2;
+    const t=hit===2?door:brick;
+    const l=hit===2?Math.max(.75,light(d))+Math.sin(time/300)*.1:light(d)*(side?.75:1);
+    for(let y=Math.max(0,Math.ceil(top)),e=Math.min(H,top+h);y<e;y++){
+      const ty=Math.min(T-1,(y-top)/h*T|0);
+      put((y*W+x)*4,t,(ty*T+tx)*3,l);
+    }
+  }
+  if(state!=='menu')drawAliens(time,dx,dy,plane,focal,hz);
+  ctx.putImageData(img,0,0);
+  if(state==='play'||state==='paused')drawGun();
+}
+
+function drawMap(){
+  mapC.hidden=!showMap;if(!showMap)return;
+  const s=150/N;mctx.clearRect(0,0,150,150);
+  for(const k of seen){
+    const [x,y]=k.split(',').map(Number),c=grid[y]?.[x];
+    if(c===undefined)continue;
+    mctx.fillStyle=c===2?'#5df2a0':c?'#8a5a40':'#3a3138';
+    mctx.fillRect(x*s,y*s,s+.5,s+.5);
+  }
+  mctx.fillStyle='#ff5fd2';
+  for(const a of aliens)if(seen.has((a.x|0)+','+(a.y|0)))mctx.fillRect(a.x*s-2,a.y*s-2,4,4);
+  mctx.save();mctx.translate(px*s,py*s);mctx.rotate(ang);mctx.fillStyle='#ffb347';
+  mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,4);mctx.lineTo(-4,-4);mctx.fill();mctx.restore();
+}
+
+function loop(t){
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  if(state==='play')update(dt);
+  render(t);if(state!=='menu')drawMap();
+  requestAnimationFrame(loop);
+}
+
+addEventListener('keydown',e=>{
+  if(e.code==='KeyN'&&!e.repeat){toggleMusic();if(state==='paused')ac?.suspend();return}
+  if(e.code==='KeyP'&&!e.repeat)return togglePause();
+  if(e.code==='Escape'&&state==='paused')return openMenu();
+  if(state==='win'&&(e.code==='Enter'||e.code==='NumpadEnter')){e.preventDefault();if(!e.repeat)proceed();return}
+  if(state!=='play')return;
+  if(e.code==='Escape')return openMenu();
+  if(e.code==='KeyM'&&!e.repeat)showMap=!showMap;
+  keys[e.code]=true;
+  if(e.code==='Space'){e.preventDefault();shoot()}
+  if(e.code.startsWith('Arrow'))e.preventDefault();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+let drag=null;
+view.addEventListener('pointerdown',e=>{
+  drag=e.clientX;view.setPointerCapture(e.pointerId);
+  if(e.pointerType==='mouse'&&state==='play'){try{view.requestPointerLock()?.catch?.(()=>{})}catch(_){}}
+});
+view.addEventListener('pointermove',e=>{
+  if(state!=='play')return;
+  if(document.pointerLockElement===view)ang+=e.movementX*.0025;
+  else if(drag!==null){ang+=(e.clientX-drag)*.006;drag=e.clientX}
+});
+for(const ev of ['pointerup','pointercancel'])view.addEventListener(ev,()=>drag=null);
+$('unpause').onclick=$('touchPause').onclick=togglePause;
+for(const b of document.querySelectorAll('#pad button[data-k]')){
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true;if(b.dataset.k==='Space')shoot()});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys[b.dataset.k]=false);
+}
+for(const b of document.querySelectorAll('[data-size]'))b.onclick=()=>{level=1;start(+b.dataset.size)};
+$('musicBtn').onclick=toggleMusic;showMusic();
+$('resume').onclick=()=>{startAudio();state='play';$('menu').hidden=true;document.activeElement.blur()};
+function proceed(){if(!$('win').classList.contains('dead'))level++;start(size)}
+$('again').onclick=proceed;
+$('toMenu').onclick=()=>{seen=null;openMenu()};
+addEventListener('resize',resize);
+
+// Backdrop maze behind the menu
+makeMaze(10);px=py=1.5;ang=grid[1][2]===0?0:Math.PI/2;
+resize();requestAnimationFrame(loop);
+</script>
+
+</body></html>
