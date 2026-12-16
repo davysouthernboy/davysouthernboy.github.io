@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrissy Game</title>
+<style>
+  :root { --bg1:#1d4e5f; --bg2:#2e8b6f; --panel:#fff8e7; --accent:#ff9f43; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    font-family: "Trebuchet MS", system-ui, sans-serif; color:#fff;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    padding: 16px;
+  }
+  h1 { margin: 4px 0 2px; font-size: 2rem; letter-spacing: 1px; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .sub { margin: 0 0 12px; opacity:.85; font-size:.95rem; text-align:center; }
+  .hud { display:flex; gap:12px; margin-bottom:12px; }
+  .stat { background:rgba(0,0,0,.25); border-radius:12px; padding:6px 16px; text-align:center; min-width:90px; }
+  .stat b { display:block; font-size:1.4rem; }
+  .stat span { font-size:.7rem; text-transform:uppercase; opacity:.8; letter-spacing:1px; }
+  #board {
+    --n: 8;
+    display:grid; grid-template-columns: repeat(var(--n), 1fr); gap:6px;
+    width:min(92vw, 520px); aspect-ratio:1; padding:10px;
+    background: var(--panel); border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  .tile {
+    border:none; border-radius:12px; background:#fff; font-size: min(7vw, 38px);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); transition: transform .12s, background .12s, opacity .2s;
+    user-select:none; touch-action:none;
+  }
+  .tile:hover { transform: scale(1.06); }
+  .tile.sel { background:#ffe2a8; transform: scale(1.12); box-shadow:0 0 0 3px var(--accent); }
+  .tile.pop { animation: pop .3s forwards; }
+  .tile.bad { animation: shake .25s; }
+  .tile.drop { animation: drop .25s; }
+  .tile.shimmer { animation: shimmer 1.2s ease-in-out infinite; }
+  @keyframes shimmer {
+    0%, 100% { background:#fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.12); transform: scale(1); }
+    50% { background:#fff3b0; box-shadow: 0 0 14px 4px rgba(255,200,60,.9); transform: scale(1.1); }
+  }
+  @keyframes pop { to { transform: scale(0); opacity:0; } }
+  @keyframes shake { 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  @keyframes drop { from { transform: translateY(-40px); opacity:.2; } }
+  #msg { height:28px; margin:12px 0 4px; font-weight:bold; font-size:1.1rem; text-shadow:0 1px 0 rgba(0,0,0,.3); }
+  button.ctl {
+    background: var(--accent); color:#3a2300; border:none; border-radius:999px; padding:10px 22px;
+    font-size:1rem; font-weight:bold; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.25);
+  }
+  button.ctl:active { transform: translateY(2px); box-shadow:none; }
+  .btns { display:flex; gap:10px; }
+  .help { max-width:520px; font-size:.85rem; opacity:.85; text-align:center; margin-top:14px; line-height:1.4; }
+</style>
+</head>
+<body>
+  <h1>🐢 Chrissy Game</h1>
+  <p class="sub">Swap two neighbors to line up 4 matching animals in a row.</p>
+  <div class="hud">
+    <div class="stat"><b id="score">0</b><span>Score</span></div>
+    <div class="stat"><b id="moves">0</b><span>Moves</span></div>
+    <div class="stat"><b id="rows">0</b><span>Rows</span></div>
+    <div class="stat"><b id="best">0</b><span>Best</span></div>
+  </div>
+  <div id="board"></div>
+  <div id="msg"></div>
+  <div class="btns">
+    <button class="ctl" id="new">New Game</button>
+    <button class="ctl" id="music">🔊 Music</button>
+  </div>
+  <p class="help">Click one animal, then a neighbor to swap (or drag). A swap only counts if it makes 4 or more in a row, across or down. Longer rows and chain reactions score more.</p>
+
+<script>
+(() => {
+  const N = 8, MIN = 4;
+  const ANIMALS = ["🐢", "🐸", "🦊", "🐧", "🐷"];
+  const boardEl = document.getElementById("board");
+  const $ = id => document.getElementById(id);
+  boardEl.style.setProperty("--n", N);
+
+  const IDLE_MS = 60 * 1000; // 60 seconds without a match -> shimmer hints
+  let hints = new Set(), idleTimer = null;
+  let grid, sel = null, busy = false, score = 0, moves = 0, rows = 0;
+  let best = 0;
+  try { best = +localStorage.getItem("chrissyBest") || 0; } catch (e) {}
+  $("best").textContent = best;
+
+  const rnd = () => Math.floor(Math.random() * ANIMALS.length);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function runs(g) {
+    // returns list of runs: arrays of [r,c] with length >= MIN
+    const out = [];
+    for (let r = 0; r < N; r++) {
+      let c = 0;
+      while (c < N) {
+        let e = c;
+        while (e + 1 < N && g[r][e + 1] === g[r][c] && g[r][c] !== null) e++;
+        if (e - c + 1 >= MIN) out.push(Array.from({length: e - c + 1}, (_, i) => [r, c + i]));
+        c = e + 1;
+      }
+    }
+    for (let c = 0; c < N; c++) {
+      let r = 0;
+      while (r < N) {
+        let e = r;
+        while (e + 1 < N && g[e + 1][c] === g[r][c] && g[r][c] !== null) e++;
+        if (e - r + 1 >= MIN) out.push(Array.from({length: e - r + 1}, (_, i) => [r + i, c]));
+        r = e + 1;
+      }
+    }
+    return out;
+  }
+
+  function hasMove(g) {
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      for (const [dr, dc] of [[0,1],[1,0]]) {
+        const r2 = r + dr, c2 = c + dc;
+        if (r2 >= N || c2 >= N) continue;
+        [g[r][c], g[r2][c2]] = [g[r2][c2], g[r][c]];
+        const ok = runs(g).length > 0;
+        [g[r][c], g[r2][c2]] = [g[r2][c2], g[r][c]];
+        if (ok) return true;
+      }
+    }
+    return false;
+  }
+
+  function findMoves(g) {
+    const out = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      for (const [dr, dc] of [[0,1],[1,0]]) {
+        const r2 = r + dr, c2 = c + dc;
+        if (r2 >= N || c2 >= N) continue;
+        [g[r][c], g[r2][c2]] = [g[r2][c2], g[r][c]];
+        const ok = runs(g).length > 0;
+        [g[r][c], g[r2][c2]] = [g[r2][c2], g[r][c]];
+        if (ok) out.push([[r, c], [r2, c2]]);
+      }
+    }
+    return out;
+  }
+
+  function clearHints() { hints = new Set(); }
+
+  function showHints() {
+    if (busy) { idleTimer = setTimeout(showHints, 2000); return; }
+    hints = new Set();
+    findMoves(grid).forEach(([a, b]) => {
+      hints.add(a[0] * N + a[1]);
+      hints.add(b[0] * N + b[1]);
+    });
+    render();
+    say("Psst... try swapping the shimmering animals!");
+  }
+
+  function startIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(showHints, IDLE_MS);
+  }
+
+  function freshGrid() {
+    let g;
+    do {
+      g = Array.from({length: N}, () => Array.from({length: N}, rnd));
+    } while (runs(g).length || !hasMove(g));
+    return g;
+  }
+
+  function render(dropMask) {
+    boardEl.innerHTML = "";
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const b = document.createElement("button");
+      b.className = "tile";
+      b.dataset.r = r; b.dataset.c = c;
+      b.textContent = ANIMALS[grid[r][c]];
+      if (sel && sel[0] === r && sel[1] === c) b.classList.add("sel");
+      if (dropMask && dropMask[r][c]) b.classList.add("drop");
+      if (hints.has(r * N + c)) b.classList.add("shimmer");
+      boardEl.appendChild(b);
+    }
+  }
+
+  const tile = (r, c) => boardEl.children[r * N + c];
+  const adjacent = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+  const say = t => { $("msg").textContent = t; };
+
+  function updateHud() {
+    $("score").textContent = score; $("moves").textContent = moves; $("rows").textContent = rows;
+    if (score > best) {
+      best = score; $("best").textContent = best;
+      try { localStorage.setItem("chrissyBest", best); } catch (e) {}
+    }
+  }
+
+  async function resolve() {
+    let combo = 0;
+    while (true) {
+      const rs = runs(grid);
+      if (!rs.length) break;
+      combo++;
+      const cells = new Set();
+      rs.forEach(run => run.forEach(([r, c]) => cells.add(r * N + c)));
+      rows += rs.length;
+      let pts = 0;
+      rs.forEach(run => { pts += 40 + (run.length - MIN) * 40; });
+      score += pts * combo;
+      say(combo > 1 ? `Chain x${combo}! +${pts * combo}` : `Row complete! +${pts}`);
+      cells.forEach(i => tile(Math.floor(i / N), i % N).classList.add("pop"));
+      updateHud();
+      await sleep(320);
+      cells.forEach(i => { grid[Math.floor(i / N)][i % N] = null; });
+      const mask = Array.from({length: N}, () => Array(N).fill(false));
+      for (let c = 0; c < N; c++) {
+        const col = [];
+        for (let r = N - 1; r >= 0; r--) if (grid[r][c] !== null) col.push(grid[r][c]);
+        for (let r = N - 1, i = 0; r >= 0; r--, i++) {
+          if (i < col.length) { if (grid[r][c] !== col[i]) mask[r][c] = true; grid[r][c] = col[i]; }
+          else { grid[r][c] = rnd(); mask[r][c] = true; }
+        }
+      }
+      render(mask);
+      await sleep(300);
+    }
+    if (!hasMove(grid)) {
+      say("No moves left, reshuffling...");
+      await sleep(700);
+      grid = freshGrid();
+      clearHints();
+      render(Array.from({length: N}, () => Array(N).fill(true)));
+      say("Board reshuffled. Fresh animals!");
+    }
+  }
+
+  async function trySwap(a, b) {
+    busy = true; sel = null;
+    const swap = () => { [grid[a[0]][a[1]], grid[b[0]][b[1]]] = [grid[b[0]][b[1]], grid[a[0]][a[1]]]; };
+    swap();
+    if (runs(grid).length) {
+      moves++; updateHud();
+      clearHints(); startIdle(); render();
+      await resolve();
+    } else {
+      swap(); render();
+      tile(a[0], a[1]).classList.add("bad");
+      tile(b[0], b[1]).classList.add("bad");
+      say("Needs 4 in a row. Try another swap!");
+      await sleep(260);
+    }
+    busy = false;
+  }
+
+  function pick(r, c) {
+    if (busy) return;
+    const p = [r, c];
+    if (!sel) { sel = p; render(); return; }
+    if (sel[0] === r && sel[1] === c) { sel = null; render(); return; }
+    if (adjacent(sel, p)) { trySwap(sel, p); return; }
+    sel = p; render();
+  }
+
+  // click + drag
+  let dragFrom = null;
+  boardEl.addEventListener("pointerdown", e => {
+    const t = e.target.closest(".tile"); if (!t) return;
+    dragFrom = [+t.dataset.r, +t.dataset.c];
+  });
+  boardEl.addEventListener("pointerup", e => {
+    if (!dragFrom) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const t = el && el.closest && el.closest(".tile");
+    const from = dragFrom; dragFrom = null;
+    if (!t) return;
+    const to = [+t.dataset.r, +t.dataset.c];
+    if (to[0] !== from[0] || to[1] !== from[1]) {
+      if (adjacent(from, to) && !busy) { trySwap(from, to); }
+    } else pick(to[0], to[1]);
+  });
+
+  // ---- Background music (generated with Web Audio, no files needed) ----
+  const Music = (() => {
+    let ctx = null, master = null, timer = null, step = 0, nextTime = 0, playing = false;
+    const SP = 60 / 100 / 2; // one eighth note at 100 bpm
+    const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+    const BASS = [48, 45, 41, 43];
+    const CHORDS = [[60, 64, 67], [57, 60, 64], [57, 60, 65], [59, 62, 67]];
+    const MELODY = [
+      [76, 0, 72, 74, 76, 0, 79, 0],
+      [76, 0, 72, 0, 69, 0, 72, 74],
+      [72, 0, 69, 72, 77, 0, 76, 0],
+      [74, 0, 71, 74, 79, 0, 0, 0]
+    ];
+    function tone(freq, t, dur, type, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function schedule() {
+      while (nextTime < ctx.currentTime + 0.4) {
+        const bar = Math.floor(step / 8) % 4, s = step % 8;
+        if (s === 0) CHORDS[bar].forEach(m => tone(mf(m), nextTime, SP * 7.5, "sine", 0.05));
+        if (s === 0 || s === 4) tone(mf(BASS[bar]), nextTime, SP * 3.5, "triangle", 0.12);
+        const n = MELODY[bar][s];
+        if (n) tone(mf(n), nextTime, SP * 1.8, "triangle", 0.09);
+        step++; nextTime += SP;
+      }
+    }
+    return {
+      start() {
+        if (playing) return;
+        try {
+          if (!ctx) {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            master = ctx.createGain();
+            master.connect(ctx.destination);
+          }
+          ctx.resume();
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setValueAtTime(0.5, ctx.currentTime);
+          nextTime = ctx.currentTime + 0.1;
+          timer = setInterval(schedule, 100);
+          playing = true;
+        } catch (e) {}
+      },
+      stop() {
+        if (!playing) return;
+        clearInterval(timer); playing = false;
+        try { master.gain.setTargetAtTime(0, ctx.currentTime, 0.1); } catch (e) {}
+      },
+      pause() { if (ctx && playing) ctx.suspend(); },
+      resume() { if (ctx && playing) ctx.resume(); },
+      get on() { return playing; }
+    };
+  })();
+
+  let musicWanted = true;
+  try { musicWanted = localStorage.getItem("chrissyMusic") !== "off"; } catch (e) {}
+  const musicBtn = $("music");
+  const syncMusicBtn = () => { musicBtn.textContent = musicWanted ? "🔊 Music" : "🔇 Music"; };
+  syncMusicBtn();
+  musicBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    musicWanted = !musicWanted;
+    try { localStorage.setItem("chrissyMusic", musicWanted ? "on" : "off"); } catch (err) {}
+    musicWanted ? Music.start() : Music.stop();
+    syncMusicBtn();
+  });
+  // Browsers only allow sound after a tap/click, so start on the first one.
+  document.addEventListener("pointerdown", () => { if (musicWanted) Music.start(); }, { once: true });
+  document.addEventListener("visibilitychange", () => { document.hidden ? Music.pause() : Music.resume(); });
+
+  function newGame() {
+    score = moves = rows = 0; sel = null; busy = false;
+    clearHints(); grid = freshGrid(); render(); updateHud();
+    startIdle();
+    say("Find a swap that lines up 4!");
+  }
+  $("new").addEventListener("click", newGame);
+  newGame();
+})();
+</script>
+</body>
+</html>
