@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Jigsaw</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1b1f3b, #3a1c71 60%, #d76d77);
+    color: #fff; overflow: hidden;
+  }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; text-align: center; }
+  .screen.active { display: flex; }
+  h1 { font-size: clamp(48px, 10vw, 96px); margin: 0 0 8px; letter-spacing: 6px; text-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  h2 { margin: 0 0 14px; font-size: clamp(22px, 4vw, 34px); }
+  p.sub { margin: 0 0 28px; opacity: .85; font-size: 18px; max-width: 520px; }
+  .btn {
+    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700;
+    background: #ffb703; color: #1b1f3b; padding: 14px 26px; border-radius: 999px;
+    font-size: 18px; margin: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.28); transition: transform .08s;
+    display: inline-block;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
+  .btn.alt { background: rgba(255,255,255,.18); color: #fff; }
+  .btn.small { padding: 8px 16px; font-size: 14px; margin: 0 4px; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; }
+
+  /* camera */
+  #camWrap { position: relative; width: min(92vw, 760px); background: #000; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  #video { width: 100%; display: block; transform: scaleX(-1); background: #111; min-height: 200px; }
+  #count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 140px; font-weight: 800; text-shadow: 0 4px 20px rgba(0,0,0,.7); pointer-events: none; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; transition: opacity .4s; }
+  #camMsg { min-height: 24px; margin: 10px 0 0; color: #ffd6d6; max-width: 640px; }
+
+  /* review */
+  #reviewImg { max-width: min(92vw, 760px); max-height: 56vh; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.5); border: 6px solid #fff; }
+
+  /* play */
+  #play { padding: 0; justify-content: flex-start; align-items: stretch; }
+  #bar { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: rgba(0,0,0,.35); gap: 8px; flex-wrap: nowrap; overflow: hidden; }
+  #bar .stats { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  #field { position: relative; flex: 1; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #board { position: absolute; border: 2px dashed rgba(255,255,255,.4); border-radius: 4px; background: rgba(255,255,255,.06); }
+  #board canvas { display: block; opacity: .16; }
+  #board.done { border-color: transparent; box-shadow: 0 0 40px rgba(255,183,3,.8); }
+  .piece { position: absolute; cursor: grab; touch-action: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
+  .piece.drag { cursor: grabbing; filter: drop-shadow(0 10px 12px rgba(0,0,0,.6)); }
+  .piece.locked { pointer-events: none; filter: none; z-index: 1; }
+  #thumb { position: absolute; top: 10px; right: 10px; width: 170px; border: 4px solid #fff; border-radius: 8px; z-index: 9000; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 9999; text-align: center; padding: 16px; }
+  .overlay.show { display: flex; }
+  .card { background: rgba(30,20,60,.95); padding: 32px 40px; border-radius: 20px; box-shadow: 0 12px 50px rgba(0,0,0,.6); }
+  .confetti { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 10000; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+  #muteBtn { position: fixed; left: 12px; bottom: 12px; z-index: 11000; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; font-size: 20px; background: rgba(0,0,0,.45); color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+  #muteBtn:hover { background: rgba(0,0,0,.65); }
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div id="title" class="screen active">
+  <h1>JIGSAW</h1>
+  <p class="sub">Take a picture with your camera and turn it into a jigsaw puzzle.</p>
+  <div class="row"><button class="btn" id="startBtn">Open Camera</button></div>
+</div>
+
+<!-- CAMERA -->
+<div id="camera" class="screen">
+  <h2>Strike a pose!</h2>
+  <div id="camWrap">
+    <video id="video" playsinline muted autoplay></video>
+    <div id="count"></div>
+  </div>
+  <div id="camMsg"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn" id="snapBtn">Take Picture</button>
+    <button class="btn alt" id="timerBtn">3 Second Timer</button>
+    <label class="btn alt" for="fileIn">Upload Photo</label>
+    <button class="btn alt" id="camBack">Back</button>
+  </div>
+  <input type="file" id="fileIn" accept="image/*" hidden>
+</div>
+
+<!-- REVIEW -->
+<div id="review" class="screen">
+  <h2>Do you like this picture?</h2>
+  <img id="reviewImg" alt="Your photo">
+  <div class="row" style="margin-top:18px">
+    <button class="btn" id="yesBtn">Yes, I like it!</button>
+    <button class="btn alt" id="retakeBtn">No, retake</button>
+  </div>
+</div>
+
+<!-- LEVEL -->
+<div id="level" class="screen">
+  <h2>How hard should the puzzle be?</h2>
+  <p class="sub">Pick the number of pieces.</p>
+  <div class="row" id="levelBtns"></div>
+  <div class="row" style="margin-top:14px"><button class="btn alt" id="levelBack">Back</button></div>
+</div>
+
+<!-- PLAY -->
+<div id="play" class="screen">
+  <div id="bar">
+    <div class="stats"><span id="tTime">0:00</span> &nbsp;|&nbsp; Placed <span id="tPlaced">0</span>/<span id="tTotal">0</span> &nbsp;|&nbsp; Moves <span id="tMoves">0</span></div>
+    <div style="white-space:nowrap">
+      <button class="btn alt small" id="previewBtn">Preview</button>
+      <button class="btn alt small" id="reshuffleBtn">Reshuffle</button>
+      <button class="btn alt small" id="quitBtn">Quit</button>
+    </div>
+  </div>
+  <div id="field">
+    <div id="board"></div>
+    <img id="thumb" alt="Preview">
+  </div>
+</div>
+
+<!-- WIN -->
+<div id="win" class="overlay">
+  <div class="card">
+    <h1 style="font-size:48px;letter-spacing:2px">Puzzle Solved!</h1>
+    <p class="sub" id="winText" style="margin:12px auto 22px"></p>
+    <div class="row">
+      <button class="btn" id="againBtn">Play Again</button>
+      <button class="btn alt" id="newPhotoBtn">New Photo</button>
+    </div>
+  </div>
+</div>
+
+<button id="muteBtn" title="Music on/off" aria-label="Music on/off">&#128266;</button>
+<div id="flash"></div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const screens = ['title', 'camera', 'review', 'level', 'play'];
+  let stream = null;
+  let photo = null;        // canvas holding the captured picture
+  let curCols = 6;
+  let pieces = [], zTop = 10, moves = 0, placed = 0;
+  let timerId = null, startTime = 0;
+  let drag = null;
+  let layout = null;       // {bx, by, W, H, pw, ph, t}
+  let audioCtx = null;
+
+  function showScreen(name) {
+    screens.forEach(s => $(s).classList.toggle('active', s === name));
+    if (name !== 'camera') stopCamera();
+  }
+
+  /* ---------------- Camera ---------------- */
+  async function openCamera() {
+    showScreen('camera');
+    $('camMsg').textContent = '';
+    $('count').textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('camMsg').textContent = 'This browser cannot open the camera here. Use "Upload Photo", or open the game from http://localhost or https.';
+      return;
+    }
+    try {
+      stopCamera();
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+      const v = $('video');
+      v.srcObject = stream;
+      await v.play();
+    } catch (err) {
+      $('camMsg').textContent = 'Could not open the camera (' + (err && err.name ? err.name : 'error') +
+        '). Allow camera access in your browser, or use "Upload Photo".';
+    }
+  }
+  function stopCamera() {
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    const v = $('video'); if (v) v.srcObject = null;
+  }
+  function flash() {
+    const f = $('flash'); f.style.transition = 'none'; f.style.opacity = '.9';
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity .4s'; f.style.opacity = '0'; }));
+  }
+  function snap() {
+    const v = $('video');
+    if (!stream || !v.videoWidth) { $('camMsg').textContent = 'The camera is not ready yet.'; return; }
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    const ctx = c.getContext('2d');
+    ctx.translate(c.width, 0); ctx.scale(-1, 1);       // mirror, matching the preview
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+    photo = c;
+    flash();
+    goReview();
+  }
+  let counting = false;
+  function timerSnap() {
+    if (counting || !stream) return;
+    counting = true;
+    let n = 3;
+    $('count').textContent = n;
+    const iv = setInterval(() => {
+      n--;
+      if (n > 0) $('count').textContent = n;
+      else { clearInterval(iv); $('count').textContent = ''; counting = false; snap(); }
+    }, 1000);
+  }
+  function loadUpload(file) {
+    if (!file) return;
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      photo = c; goReview();
+    };
+    img.onerror = () => { $('camMsg').textContent = 'That file could not be read as a picture.'; };
+    img.src = url;
+  }
+  function goReview() {
+    $('reviewImg').src = photo.toDataURL('image/jpeg', 0.92);
+    showScreen('review');
+  }
+
+  /* ---------------- Level select ---------------- */
+  function buildLevels() {
+    const aspect = photo.width / photo.height;
+    const opts = [['Easy', 4], ['Medium', 6], ['Hard', 8], ['Expert', 10]];
+    const box = $('levelBtns'); box.innerHTML = '';
+    opts.forEach(([name, cols]) => {
+      const rows = Math.max(2, Math.round(cols / aspect));
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = name + ' (' + (cols * rows) + ' pieces)';
+      b.onclick = () => startPuzzle(cols);
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------------- Jigsaw geometry ---------------- */
+  function edge(ctx, x0, y0, x1, y1, nx, ny, s) {
+    if (!s) { ctx.lineTo(x1, y1); return; }
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+    const P = (u, v) => [x0 + dx * u + nx * s * len * v, y0 + dy * u + ny * s * len * v];
+    let a, b, c;
+    ctx.lineTo(...P(0.35, 0));
+    a = P(0.40, 0);    b = P(0.42, 0.05); c = P(0.38, 0.10); ctx.bezierCurveTo(...a, ...b, ...c);
+    a = P(0.34, 0.17); b = P(0.40, 0.22); c = P(0.50, 0.22); ctx.bezierCurveTo(...a, ...b, ...c);
+    a = P(0.60, 0.22); b = P(0.66, 0.17); c = P(0.62, 0.10); ctx.bezierCurveTo(...a, ...b, ...c);
+    a = P(0.58, 0.05); b = P(0.60, 0);    c = P(0.65, 0);    ctx.bezierCurveTo(...a, ...b, ...c);
+    ctx.lineTo(x1, y1);
+  }
+  function piecePath(ctx, w, h, t, top, right, bottom, left) {
+    ctx.beginPath();
+    ctx.moveTo(t, t);
+    edge(ctx, t, t, t + w, t, 0, -1, top);
+    edge(ctx, t + w, t, t + w, t + h, 1, 0, right);
+    edge(ctx, t + w, t + h, t, t + h, 0, 1, bottom);
+    edge(ctx, t, t + h, t, t, -1, 0, left);
+    ctx.closePath();
+  }
+
+  /* ---------------- Puzzle ---------------- */
+  function startPuzzle(cols) {
+    curCols = cols;
+    showScreen('play');
+    $('win').classList.remove('show');
+    buildPuzzle();
+  }
+
+  function buildPuzzle() {
+    const field = $('field');
+    field.querySelectorAll('.piece').forEach(e => e.remove());
+    pieces = []; moves = 0; placed = 0; zTop = 10; drag = null;
+
+    const fw = field.clientWidth, fh = field.clientHeight;
+    const aspect = photo.width / photo.height;
+    let W = fw * 0.58, H = W / aspect;
+    const maxH = fh * 0.84;
+    if (H > maxH) { H = maxH; W = H * aspect; }
+    const cols = curCols;
+    const rows = Math.max(2, Math.round(cols * H / W));
+    const pw = Math.floor(W / cols), ph = Math.floor(H / rows);
+    W = pw * cols; H = ph * rows;
+    const t = Math.ceil(0.24 * Math.max(pw, ph)) + 2;
+    const bx = Math.round((fw - W) / 2), by = Math.round((fh - H) / 2);
+    layout = { bx, by, W, H, pw, ph, t, cols, rows };
+
+    // board image, cover-cropped to W x H
+    const bc = document.createElement('canvas');
+    bc.width = W; bc.height = H;
+    const bctx = bc.getContext('2d');
+    const sc = Math.max(W / photo.width, H / photo.height);
+    const dw = photo.width * sc, dh = photo.height * sc;
+    bctx.drawImage(photo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+
+    const board = $('board');
+    board.className = '';
+    board.style.cssText = `left:${bx}px;top:${by}px;width:${W}px;height:${H}px`;
+    board.innerHTML = ''; board.appendChild(bc);
+    $('thumb').src = bc.toDataURL('image/jpeg', 0.8);
+    $('thumb').style.display = 'none';
+
+    // edge signs
+    const rnd = () => (Math.random() < 0.5 ? 1 : -1);
+    const hE = [], vE = [];
+    for (let r = 0; r <= rows; r++) { hE[r] = []; for (let c = 0; c < cols; c++) hE[r][c] = (r === 0 || r === rows) ? 0 : rnd(); }
+    for (let r = 0; r < rows; r++) { vE[r] = []; for (let c = 0; c <= cols; c++) vE[r][c] = (c === 0 || c === cols) ? 0 : rnd(); }
+
+    const cw = pw + 2 * t, ch = ph + 2 * t;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch; cv.className = 'piece';
+        const ctx = cv.getContext('2d');
+        const top = hE[r][c], bottom = -hE[r + 1][c], left = vE[r][c], right = -vE[r][c + 1];
+        ctx.save();
+        piecePath(ctx, pw, ph, t, top, right, bottom, left);
+        ctx.clip();
+        ctx.drawImage(bc, t - c * pw, t - r * ph);
+        ctx.restore();
+        piecePath(ctx, pw, ph, t, top, right, bottom, left);
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.stroke();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke();
+
+        const p = { el: cv, ctx, r, c, w: cw, h: ch, x: 0, y: 0,
+                    cx: bx + c * pw - t, cy: by + r * ph - t, locked: false };
+        cv._p = p;
+        pieces.push(p);
+        field.appendChild(cv);
+      }
+    }
+    scatter(fw, fh);
+
+    $('tTotal').textContent = pieces.length;
+    updateStats();
+    startTimer();
+  }
+
+  function scatter(fw, fh) {
+    const { bx, by, W, H } = layout;
+    pieces.forEach(p => {
+      let x = 0, y = 0;
+      for (let i = 0; i < 40; i++) {
+        x = Math.random() * Math.max(1, fw - p.w);
+        y = Math.random() * Math.max(1, fh - p.h);
+        const mx = x + p.w / 2, my = y + p.h / 2;
+        const inside = mx > bx && mx < bx + W && my > by && my < by + H;
+        if (!inside) break;
+      }
+      p.x = x; p.y = y; p.locked = false;
+      p.el.classList.remove('locked');
+      p.el.style.zIndex = 10 + Math.floor(Math.random() * pieces.length);
+      place(p);
+    });
+    zTop = 10 + pieces.length + 1;
+  }
+  function place(p) { p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px'; }
+
+  function startTimer() {
+    clearInterval(timerId);
+    startTime = Date.now();
+    $('tTime').textContent = '0:00';
+    timerId = setInterval(() => { $('tTime').textContent = fmt(Date.now() - startTime); }, 500);
+  }
+  function fmt(ms) {
+    const s = Math.floor(ms / 1000);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function updateStats() {
+    $('tPlaced').textContent = placed;
+    $('tMoves').textContent = moves;
+  }
+
+  /* ---------------- Dragging ---------------- */
+  function pick(e) {
+    const els = document.elementsFromPoint(e.clientX, e.clientY);
+    for (const el of els) {
+      if (!el.classList || !el.classList.contains('piece')) continue;
+      const p = el._p;
+      if (!p || p.locked) continue;
+      const rect = el.getBoundingClientRect();
+      const lx = Math.floor(e.clientX - rect.left), ly = Math.floor(e.clientY - rect.top);
+      if (lx < 0 || ly < 0 || lx >= p.w || ly >= p.h) continue;
+      if (p.ctx.getImageData(lx, ly, 1, 1).data[3] > 20) return p;
+    }
+    return null;
+  }
+  const field = $('field');
+  field.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button > 0) return;
+    const p = pick(e);
+    if (!p) return;
+    drag = { p, ox: e.clientX - p.x, oy: e.clientY - p.y, moved: false, id: e.pointerId };
+    p.el.style.zIndex = ++zTop;
+    p.el.classList.add('drag');
+    try { field.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+  field.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = drag.p, t = layout.t;
+    p.x = Math.min(field.clientWidth - p.w + t, Math.max(-t, e.clientX - drag.ox));
+    p.y = Math.min(field.clientHeight - p.h + t, Math.max(-t, e.clientY - drag.oy));
+    drag.moved = true;
+    place(p);
+  });
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const p = drag.p;
+    p.el.classList.remove('drag');
+    if (drag.moved) {
+      moves++;
+      const snapDist = Math.min(layout.pw, layout.ph) * 0.32;
+      if (Math.hypot(p.x - p.cx, p.y - p.cy) <= snapDist) {
+        p.x = p.cx; p.y = p.cy; p.locked = true; placed++;
+        place(p);
+        p.el.classList.add('locked');
+        blip(520 + Math.random() * 200);
+        if (placed === pieces.length) win();
+      } else blip(180, 0.05);
+      updateStats();
+    }
+    drag = null;
+  }
+  field.addEventListener('pointerup', endDrag);
+  field.addEventListener('pointercancel', endDrag);
+
+  /* ---------------- Win ---------------- */
+  function win() {
+    clearInterval(timerId);
+    $('board').classList.add('done');
+    $('thumb').style.display = 'none';
+    const ms = Date.now() - startTime;
+    $('winText').textContent = 'You finished ' + pieces.length + ' pieces in ' + fmt(ms) + ' with ' + moves + ' moves.';
+    blip(660, 0.2); setTimeout(() => blip(880, 0.2), 150); setTimeout(() => blip(1100, 0.3), 300);
+    confetti();
+    setTimeout(() => $('win').classList.add('show'), 900);
+  }
+  function confetti() {
+    const colors = ['#ffb703', '#fb8500', '#e63946', '#8ecae6', '#90be6d', '#c77dff'];
+    for (let i = 0; i < 80; i++) {
+      const d = document.createElement('div');
+      d.className = 'confetti';
+      d.style.left = Math.random() * 100 + 'vw';
+      d.style.background = colors[i % colors.length];
+      d.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+      d.style.animationDelay = (Math.random() * 0.8) + 's';
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 6000);
+    }
+  }
+
+  /* ---------------- Sound ---------------- */
+  function blip(freq, vol) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.22);
+    } catch (_) {}
+  }
+
+  /* ---------------- Background music (generated, no audio files) ---------------- */
+  const CHORDS = [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]];
+  const BASS = [130.81, 110.00, 87.31, 98.00];
+  const ARP = [0, 1, 2, 1, 0, 1, 2, 1];
+  let musicOn = true, musicTimer = null, musicGain = null, nextTime = 0, mStep = 0;
+  try { if (localStorage.getItem('jigsawMusic') === 'off') musicOn = false; } catch (_) {}
+
+  function actx() {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function mtone(freq, time, dur, type, vol) {
+    const a = audioCtx, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(vol, time + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    o.connect(g); g.connect(musicGain);
+    o.start(time); o.stop(time + dur + 0.05);
+  }
+  function musicSchedule() {
+    const a = audioCtx, eighth = 60 / 92 / 2;
+    while (nextTime < a.currentTime + 0.4) {
+      const bar = Math.floor(mStep / 8) % 4, s = mStep % 8, chord = CHORDS[bar];
+      if (s === 0) chord.forEach(f => mtone(f, nextTime, eighth * 8, 'sine', 0.045));
+      if (s === 0 || s === 4) mtone(BASS[bar], nextTime, eighth * 3.5, 'sine', 0.2);
+      if (Math.random() > 0.15) mtone(chord[ARP[s]] * 2, nextTime, eighth * 1.8, 'triangle', 0.07);
+      if (s === 6 && Math.random() < 0.4) mtone(chord[2] * 4, nextTime, eighth * 1.5, 'sine', 0.035);
+      mStep++; nextTime += eighth;
+    }
+  }
+  function startMusic() {
+    try {
+      const a = actx();
+      if (musicTimer) return;
+      musicGain = a.createGain();
+      musicGain.gain.value = musicOn ? 0.5 : 0;
+      musicGain.connect(a.destination);
+      nextTime = a.currentTime + 0.1; mStep = 0;
+      musicTimer = setInterval(musicSchedule, 100);
+    } catch (_) {}
+  }
+  function setMusic(on) {
+    musicOn = on;
+    $('muteBtn').innerHTML = on ? '&#128266;' : '&#128263;';
+    try { localStorage.setItem('jigsawMusic', on ? 'on' : 'off'); } catch (_) {}
+    if (musicGain) musicGain.gain.setTargetAtTime(on ? 0.5 : 0, audioCtx.currentTime, 0.1);
+  }
+  $('muteBtn').onclick = () => { startMusic(); setMusic(!musicOn); };
+  setMusic(musicOn);
+  document.addEventListener('pointerdown', startMusic, { once: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!audioCtx) return;
+    if (document.hidden) audioCtx.suspend(); else audioCtx.resume();
+  });
+
+  /* ---------------- Buttons ---------------- */
+  $('startBtn').onclick = () => { startMusic(); openCamera(); };
+  $('camBack').onclick = () => showScreen('title');
+  $('snapBtn').onclick = snap;
+  $('timerBtn').onclick = timerSnap;
+  $('fileIn').onchange = e => { loadUpload(e.target.files[0]); e.target.value = ''; };
+  $('retakeBtn').onclick = openCamera;
+  $('yesBtn').onclick = () => { buildLevels(); showScreen('level'); };
+  $('levelBack').onclick = () => showScreen('review');
+  $('previewBtn').onclick = () => {
+    const t = $('thumb'); t.style.display = (t.style.display === 'block') ? 'none' : 'block';
+  };
+  $('reshuffleBtn').onclick = () => {
+    if (placed === pieces.length) return;
+    pieces.forEach(p => { if (p.locked) { p.locked = false; } });
+    placed = 0; updateStats();
+    scatter(field.clientWidth, field.clientHeight);
+  };
+  $('quitBtn').onclick = () => { clearInterval(timerId); showScreen('title'); };
+  $('againBtn').onclick = () => { $('win').classList.remove('show'); buildPuzzle(); };
+  $('newPhotoBtn').onclick = () => { $('win').classList.remove('show'); openCamera(); };
+  window.addEventListener('keydown', e => {
+    if (e.key === ' ' && $('camera').classList.contains('active')) { e.preventDefault(); snap(); }
+  });
+})();
+</script>
+</body>
+</html>
