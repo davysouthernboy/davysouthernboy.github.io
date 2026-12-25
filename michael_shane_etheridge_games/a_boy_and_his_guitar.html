@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>A Boy and His Guitar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#0b0b14;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{display:flex;align-items:center;justify-content:center}
+#wrap{position:relative;width:min(100vw,calc(100vh * 512 / 448));aspect-ratio:512/448}
+canvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block;background:#000}
+#touch{display:none}
+.btn{position:fixed;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff;font:bold 18px monospace;display:flex;align-items:center;justify-content:center;z-index:5}
+@media (hover:none) and (pointer:coarse){#touch{display:block}}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="512" height="448"></canvas></div>
+<div id="touch">
+  <div class="btn" data-k="ArrowUp" style="left:64px;bottom:132px">&#9650;</div>
+  <div class="btn" data-k="ArrowDown" style="left:64px;bottom:12px">&#9660;</div>
+  <div class="btn" data-k="ArrowLeft" style="left:6px;bottom:72px">&#9664;</div>
+  <div class="btn" data-k="ArrowRight" style="left:122px;bottom:72px">&#9654;</div>
+  <div class="btn" data-k="KeyZ" style="right:14px;bottom:80px;width:64px;height:64px">A</div>
+  <div class="btn" data-k="KeyX" style="right:90px;bottom:40px;width:48px;height:48px;font-size:14px">B</div>
+  <div class="btn" data-k="KeyC" style="right:14px;bottom:12px;width:48px;height:48px;font-size:14px">C</div>
+  <div class="btn" data-k="KeyP" style="right:14px;top:10px;width:40px;height:40px;font-size:14px">II</div>
+  <div class="btn" data-k="KeyH" style="right:70px;bottom:130px;width:40px;height:40px;font-size:12px">H</div>
+</div>
+<script>
+(()=>{
+'use strict';
+/* A BOY AND HIS GUITAR: Maple Street Mystery */
+const W=256,H=224,T=16;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const FONT='8px "Press Start 2P", monospace',SMALL='6px "Press Start 2P", monospace';
+if(document.fonts&&document.fonts.load){try{document.fonts.load('8px "Press Start 2P"');}catch(e){}}
+
+/* ---------- input ---------- */
+const keys={},pressed={};
+function kd(c){if(!keys[c])pressed[c]=true;keys[c]=true;}
+function ku(c){keys[c]=false;}
+const hit=(...c)=>c.some(k=>pressed[k]);
+const act=()=>hit('KeyZ','Space','Enter');
+const back=()=>hit('KeyX','Escape','Backspace');
+addEventListener('keydown',e=>{if(e.code&&(e.code.startsWith('Arrow')||e.code==='Space'||e.code==='Tab'))e.preventDefault();kd(e.code);initAudio();});
+addEventListener('keyup',e=>ku(e.code));
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+document.querySelectorAll('[data-k]').forEach(b=>{
+  const c=b.dataset.k;
+  const dn=e=>{e.preventDefault();kd(c);initAudio();};
+  const up=e=>{e.preventDefault();ku(c);};
+  b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);
+  b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);
+});
+cv.addEventListener('pointerdown',()=>{pressed.Enter=true;initAudio();});
+
+/* ---------- audio ---------- */
+let AC=null,master=null,muted=false,trackNode=null,trackTok=0,wantName=null,curName=null;
+function initAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    AC=new C();master=AC.createGain();master.gain.value=muted?0:0.5;master.connect(AC.destination);
+    if(wantName)startTrack(wantName);
+  }catch(e){AC=null;}
+}
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function freq(n){const m=/^([A-G])(#?)(\d)$/.exec(n);const s=NOTE[m[1]]+(m[2]?1:0)+(parseInt(m[3],10)+1)*12;return 440*Math.pow(2,(s-69)/12);}
+function tone(f,t,d,type,vol,dest){
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+d+0.05);
+}
+const pn=s=>s.trim().split(/\s+/).map(x=>{const a=x.split(':');return [a[0],+a[1]];});
+const TRACKS={
+  town:{unit:0.17,parts:[
+    {type:'square',vol:0.06,gate:0.8,notes:pn('A4:2 C5:2 E5:2 C5:2 A4:2 E5:2 C5:2 A4:2 F4:2 A4:2 C5:2 A4:2 F4:2 C5:2 A4:2 F4:2 G4:2 B4:2 D5:2 B4:2 G4:2 D5:2 B4:2 G4:2 E4:2 G4:2 B4:2 G4:2 E4:2 B4:2 E5:2 R:2')},
+    {type:'triangle',vol:0.15,gate:0.9,notes:pn('A2:8 F2:8 G2:8 E2:8 A2:8 F2:8 G2:8 E2:8')}]},
+  indoor:{unit:0.22,parts:[
+    {type:'triangle',vol:0.1,gate:0.9,notes:pn('E4:4 G4:4 B4:4 G4:4 A4:4 C5:4 E5:4 C5:4 D4:4 F4:4 A4:4 F4:4 B3:4 D4:4 E4:8')},
+    {type:'sine',vol:0.12,gate:0.95,notes:pn('A2:16 E2:16 D2:16 B2:16')}]},
+  concert:{unit:0.15,parts:[
+    {type:'sawtooth',vol:0.05,gate:0.9,notes:pn('G4:2 B4:2 D5:2 G5:2 F#5:2 D5:2 B4:2 D5:2 E5:2 G5:2 B5:2 G5:2 A5:4 D5:4 G4:2 B4:2 D5:2 G5:2 B5:2 A5:2 G5:2 E5:2 D5:2 E5:2 F#5:2 A5:2 G5:8')},
+    {type:'triangle',vol:0.17,gate:0.9,notes:pn('G2:4 D3:4 D3:4 A3:4 E3:4 B3:4 A2:4 D3:4 G2:4 D3:4 C3:4 G3:4 D3:4 A3:4 G2:8')}]}
+};
+for(const k in TRACKS){const tr=TRACKS[k];tr.len=Math.max(...tr.parts.map(p=>p.notes.reduce((a,n)=>a+n[1],0)));}
+function stopTrack(){
+  trackTok++;
+  if(AC&&trackNode){const n=trackNode;try{n.gain.setTargetAtTime(0,AC.currentTime,0.08);}catch(e){}setTimeout(()=>{try{n.disconnect();}catch(e){}},700);}
+  trackNode=null;curName=null;
+}
+function startTrack(name){
+  stopTrack();curName=name;
+  const tr=TRACKS[name];if(!AC||!tr)return;
+  const tok=++trackTok;
+  const node=AC.createGain();node.gain.value=1;node.connect(master);trackNode=node;
+  let start=AC.currentTime+0.1;
+  const sched=()=>{
+    if(tok!==trackTok)return;
+    for(const part of tr.parts){
+      let u=0;
+      for(const nd of part.notes){
+        if(nd[0]!=='R')tone(freq(nd[0]),start+u*tr.unit,nd[1]*tr.unit*part.gate,part.type,part.vol,node);
+        u+=nd[1];
+      }
+    }
+    start+=tr.len*tr.unit;
+    setTimeout(sched,Math.max(200,(start-AC.currentTime-1)*1000));
+  };
+  sched();
+}
+function music(name){wantName=name;if(!AC)return;if(curName===name)return;startTrack(name);}
+function noMusic(){wantName=null;stopTrack();}
+const PADF=[262,330,392,523];
+function sfx(k,v){
+  if(!AC||muted)return;const t=AC.currentTime;
+  switch(k){
+    case 'blip':tone(330+Math.random()*80,t,0.045,'square',0.04);break;
+    case 'clue':tone(660,t,0.1,'square',0.06);tone(880,t+0.1,0.16,'square',0.06);break;
+    case 'item':[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*0.09,0.2,'square',0.07));break;
+    case 'door':tone(170,t,0.12,'square',0.07);tone(120,t+0.1,0.14,'square',0.07);break;
+    case 'unlock':tone(220,t,0.1,'sawtooth',0.05);tone(330,t+0.1,0.1,'sawtooth',0.05);tone(440,t+0.2,0.18,'sawtooth',0.05);break;
+    case 'over':[392,330,262,196].forEach((f,i)=>tone(f,t+i*0.3,0.4,'triangle',0.12));break;
+    case 'pad':tone(PADF[v||0],t,0.28,'square',0.08);break;
+    case 'bad':tone(120,t,0.3,'sawtooth',0.08);break;
+    case 'hit':tone(880,t,0.06,'square',0.05);break;
+    case 'miss':tone(150,t,0.12,'sawtooth',0.04);break;
+    case 'tick':tone(1200,t,0.03,'square',0.03);break;
+  }
+}
+function toggleMute(){muted=!muted;if(master)master.gain.value=muted?0:0.5;}
+
+/* ---------- helpers ---------- */
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
+function px(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
+const OUT='#1a1424';
+function box(g,x,y,w,h,c){g.fillStyle=OUT;g.fillRect(x-1,y-1,w+2,h+2);g.fillStyle=c;g.fillRect(x,y,w,h);}
+function wrap(text,maxW){
+  ctx.font=FONT;
+  const words=String(text).split(' '),rows=[];let cur='';
+  for(const w of words){
+    const t=cur?cur+' '+w:w;
+    if(ctx.measureText(t).width>maxW&&cur){rows.push(cur);cur=w;}else cur=t;
+  }
+  if(cur)rows.push(cur);return rows;
+}
+function txt(s,x,y,c,font,noShadow){
+  ctx.font=font||FONT;ctx.textBaseline='top';ctx.textAlign='left';
+  if(!noShadow){ctx.fillStyle='#000';ctx.fillText(s,x+1,y+1);}
+  ctx.fillStyle=c||'#fff';ctx.fillText(s,x,y);
+}
+function ctxt(s,cx,y,c,font){
+  ctx.font=font||FONT;const w=ctx.measureText(s).width;txt(s,Math.round(cx-w/2),y,c,font);
+}
+function bigText(s,cx,y,size,col,shadow){
+  const f=size+'px "Press Start 2P", monospace';
+  ctx.font=f;const w=ctx.measureText(s).width;const x=Math.round(cx-w/2);
+  txt(s,x+2,y+2,shadow,f,true);txt(s,x,y,col,f,true);
+}
+function drawBox(x,y,w,h){
+  px(ctx,x,y,w,h,'#f4f4f8');px(ctx,x+1,y+1,w-2,h-2,'#3a4a9a');px(ctx,x+2,y+2,w-4,h-4,'#10184a');px(ctx,x+2,y+2,w-4,1,'#2a3a8a');
+  px(ctx,x,y,1,1,'#000');px(ctx,x+w-1,y,1,1,'#000');px(ctx,x,y+h-1,1,1,'#000');px(ctx,x+w-1,y+h-1,1,1,'#000');
+}
+/* ---------- tiles ---------- */
+const TILES={};
+function mk(id,fn,frames){
+  const arr=[];frames=frames||1;
+  for(let f=0;f<frames;f++){
+    const c=document.createElement('canvas');c.width=c.height=T;
+    const g=c.getContext('2d');fn(g,f,rng(id*977+f*31+5));arr.push(c);
+  }
+  TILES[id]=arr;
+}
+function grassFn(g,f,r){
+  px(g,0,0,16,16,'#4aa03a');
+  for(let i=0;i<14;i++){px(g,1+(r()*14|0),1+(r()*14|0),1,1,r()<0.5?'#3b8a2e':'#62b84a');}
+  for(let i=0;i<3;i++){const x=2+(r()*12|0),y=3+(r()*11|0);px(g,x,y,1,2,'#3b8a2e');px(g,x+1,y-1,1,2,'#3b8a2e');}
+}
+mk(0,grassFn);mk(100,grassFn);mk(101,grassFn);
+mk(1,(g,f,r)=>{px(g,0,0,16,16,'#c9c9d0');px(g,0,0,16,1,'#a9a9b6');px(g,0,0,1,16,'#a9a9b6');for(let i=0;i<6;i++)px(g,r()*15|0,r()*15|0,1,1,'#b4b4c0');});
+const road=(g,r)=>{px(g,0,0,16,16,'#3a3c4a');for(let i=0;i<10;i++)px(g,r()*15|0,r()*15|0,1,1,'#464959');};
+mk(2,(g,f,r)=>road(g,r));
+mk(3,(g,f,r)=>{road(g,r);px(g,1,14,6,1,'#e8c43a');px(g,9,14,6,1,'#e8c43a');});
+mk(4,(g,f,r)=>{road(g,r);for(let y=1;y<16;y+=4)px(g,0,y,16,2,'#e8e8f0');});
+mk(5,(g,f,r)=>{
+  grassFn(g,0,r);
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    const dx=x-7.5,dy=y-7.5,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<8){let c='#2f8a34';if(dx+dy<-5)c='#4cae47';if(dx+dy>4)c='#1d6a2c';if(d>7)c='#175a22';px(g,x,y,1,1,c);}
+  }
+  for(let i=0;i<8;i++)px(g,3+(r()*9|0),3+(r()*9|0),1,1,'#6fd068');
+});
+mk(6,(g,f,r)=>{grassFn(g,0,r);for(let y=2;y<15;y++)for(let x=1;x<15;x++){const dx=x-7.5,dy=y-8.5;if(dx*dx/45+dy*dy/36<1){let c='#2f9a3c';if(dx+dy<-3)c='#5cc654';if(dx+dy>3)c='#1f6e2c';px(g,x,y,1,1,c);}}});
+mk(7,(g,f)=>{px(g,0,0,16,16,'#2f62d0');for(let y=2;y<16;y+=5){const o=(y*3+f*4)%16;px(g,o,y,5,1,'#5b8ff0');px(g,(o+8)%16,y+2,4,1,'#4278e0');}},2);
+function wallFn(base,line,hi){return g=>{px(g,0,0,16,16,base);g.fillStyle=line;for(let y=3;y<16;y+=4)g.fillRect(0,y,16,1);for(let y=0;y<16;y+=4){const o=(y/4)%2?3:7;for(let x=o;x<16;x+=8)g.fillRect(x,y,1,4);}px(g,0,0,16,1,hi);};}
+mk(8,wallFn('#b5483a','#7e2c22','#d46a58'));
+mk(9,wallFn('#6f88a8','#4c6382','#9ab2cc'));
+mk(10,wallFn('#e6d8b0','#c0b080','#f6ecd0'));
+mk(11,wallFn('#3a2a5a','#241a3c','#7a5ad0'));
+mk(12,wallFn('#3a9a98','#22706e','#6ac8c4'));
+mk(13,g=>{px(g,0,0,16,16,'#25252f');px(g,1,1,14,13,'#8ccaf0');px(g,1,1,14,5,'#ffe9a8');px(g,2,2,5,1,'#ffffff');px(g,3,7,10,1,'#bfe6ff');px(g,1,14,14,2,'#3a3a48');px(g,7,1,2,13,'#25252f');});
+mk(18,g=>{px(g,0,0,16,16,'#25252f');px(g,2,1,12,15,'#16161e');px(g,3,2,10,14,'#9ad4f2');px(g,3,2,10,4,'#ffe9a8');px(g,7,2,2,14,'#25252f');px(g,5,9,1,3,'#e8e8f0');px(g,10,9,1,3,'#e8e8f0');px(g,2,15,12,1,'#8a5a30');});
+const roofFn=(c1,c2,c3,ac)=>(g,f,r)=>{px(g,0,0,16,16,c1);for(let i=0;i<14;i++)px(g,r()*15|0,r()*15|0,1,1,c2);px(g,0,0,16,1,c3);px(g,0,15,16,1,c3);if(ac){px(g,3,4,8,7,'#8a8a96');px(g,4,5,6,5,'#b4b4c0');px(g,6,6,2,3,'#5a5a66');}};
+mk(24,roofFn('#6a4a46','#7e5a56','#4a302c',1));
+mk(25,roofFn('#566a82','#6a809a','#3a4a5e',0));
+mk(26,roofFn('#8a7a56','#a08e66','#5e5238',1));
+mk(27,roofFn('#322452','#46347a','#1a1030',0));
+mk(28,roofFn('#2a6a6a','#3a8a88','#16403f',1));
+mk(29,(g,f,r)=>{g.drawImage(TILES[1][0],0,0);px(g,7,5,2,10,'#3a3a48');px(g,5,13,6,2,'#2a2a38');px(g,4,1,8,5,'#ffe27a');px(g,5,2,6,3,'#fff6c0');px(g,3,0,10,1,'#2a2a38');});
+/* interior floors */
+mk(30,(g,f,r)=>{px(g,0,0,16,16,'#b98650');g.fillStyle='#8e6236';g.fillRect(0,7,16,1);g.fillRect(0,15,16,1);g.fillRect(5,0,1,7);g.fillRect(11,8,1,7);px(g,0,0,16,1,'#d4a468');px(g,0,8,16,1,'#d4a468');});
+mk(31,g=>{px(g,0,0,16,16,'#f0ece0');px(g,0,0,8,8,'#3a8a88');px(g,8,8,8,8,'#3a8a88');});
+mk(32,(g,f,r)=>{px(g,0,0,16,16,'#5a3a78');for(let i=0;i<16;i++)px(g,r()*16|0,r()*16|0,1,1,'#74508f');});
+mk(33,(g,f,r)=>{px(g,0,0,16,16,'#141436');for(let i=0;i<5;i++)px(g,r()*15|0,r()*15|0,2,1,['#ff4aa0','#4ae8ff','#ffe84a'][i%3]);});
+mk(34,g=>{px(g,0,0,16,16,'#dcecf4');g.fillStyle='#b4ccd8';g.fillRect(0,0,16,1);g.fillRect(0,0,1,16);});
+mk(35,g=>{px(g,0,0,16,16,'#f2f2f2');px(g,0,0,8,8,'#c8402e');px(g,8,8,8,8,'#c8402e');});
+mk(36,g=>{px(g,0,0,16,16,'#d8cbb0');px(g,0,0,16,2,'#eee2c8');px(g,0,12,16,4,'#8a7a5e');px(g,0,12,16,1,'#a8967a');});
+mk(37,g=>{px(g,0,0,16,16,'#7a4a22');px(g,0,0,16,6,'#d0a060');px(g,0,6,16,1,'#4a2a10');px(g,0,0,16,1,'#ecc882');px(g,0,10,16,1,'#5a3416');});
+mk(38,g=>{px(g,0,0,16,16,'rgba(0,0,0,0)');g.clearRect(0,0,16,16);px(g,2,12,4,3,'#5a3416');px(g,10,12,4,3,'#5a3416');box(g,2,3,12,9,'#caa06a');px(g,3,4,10,2,'#e6c28a');px(g,6,6,3,3,'#f4f4f4');});
+mk(39,(g,f,r)=>{px(g,0,0,16,16,'#6a4220');px(g,1,1,14,14,'#3a2410');const cols=['#d84a4a','#4a8ad8','#e8c83a','#4ab86a','#b84ad8'];
+  for(let row=0;row<2;row++){const y=2+row*7;px(g,1,y+5,14,1,'#8a5a30');for(let x=2;x<14;x+=3){const h=4-(r()*2|0);px(g,x,y+5-h,2,h,cols[(r()*5)|0]);}}});
+mk(40,(g,f)=>{px(g,0,0,16,16,'#1a1030');px(g,1,0,14,16,'#3a2a8a');px(g,2,1,12,8,'#0a0a18');
+  const c=f?['#ff4aa0','#4ae8ff']:['#4ae8ff','#ffe84a'];px(g,3,2,4,3,c[0]);px(g,9,4,4,3,c[1]);px(g,6,6,3,2,'#ffffff');
+  px(g,2,10,12,3,'#25205a');px(g,4,11,2,2,'#ff4a4a');px(g,9,11,2,2,'#4ae84a');px(g,1,14,14,2,'#0a0a18');},2);
+mk(41,(g,f)=>{px(g,0,0,16,16,'#e8eef2');px(g,0,0,16,3,'#c4ced6');px(g,1,1,3,1,'#4a8ad8');px(g,2,4,12,11,'#9aa6b0');px(g,3,5,10,9,'#2a2a38');px(g,4,6,8,7,f?'#5aa8f0':'#7ac0ff');px(g,5+f,8,3,2,'#ffffff');px(g,0,15,16,1,'#8a96a0');},2);
+mk(42,(g,f)=>{px(g,0,0,16,16,'#6a3a2a');px(g,1,3,14,12,'#3a1a14');px(g,3,6,10,8,'#16100c');px(g,4+f,9,3,4,'#ff8a2a');px(g,8-f,10,3,3,'#ffd24a');px(g,0,0,16,3,'#8a8a96');},2);
+mk(43,g=>{px(g,0,0,16,16,'rgba(0,0,0,0)');g.clearRect(0,0,16,16);box(g,1,2,14,12,'#c0503a');px(g,3,4,10,8,'#d8705a');px(g,1,2,14,2,'#8a3424');});
+mk(44,g=>{g.clearRect(0,0,16,16);box(g,1,1,14,14,'#e8e8f6');px(g,2,2,12,4,'#5a7ad8');px(g,2,7,12,7,'#4a68c0');});
+mk(45,g=>{g.clearRect(0,0,16,16);px(g,5,9,6,6,'#b8583a');px(g,4,8,8,2,'#d8785a');px(g,3,1,3,8,'#3a9a3c');px(g,9,0,3,9,'#4aae4c');px(g,6,0,4,9,'#2f8a34');});
+mk(46,g=>{g.clearRect(0,0,16,16);px(g,0,0,16,16,'#3a5a9a');px(g,1,1,14,14,'#4a70b4');px(g,0,0,16,1,'#e8c14a');px(g,0,15,16,1,'#e8c14a');});
+mk(47,(g,f,r)=>{px(g,0,0,16,16,'#6a4220');px(g,1,1,14,14,'#3a2410');const cols=['#d84a4a','#4a8ad8','#e8c83a','#4ab86a','#b84ad8'];
+  for(let row=0;row<3;row++){const y=1+row*5;px(g,1,y+4,14,1,'#8a5a30');for(let x=2;x<14;x+=2){px(g,x,y+(r()*2|0),1,4,cols[(r()*5)|0]);}}});
+mk(48,g=>{px(g,0,0,16,16,'#7a5a3a');g.fillStyle='#5a4028';for(let x=0;x<16;x+=4)g.fillRect(x,0,1,16);px(g,0,0,16,1,'#a8825a');});
+mk(49,(g,f,r)=>{px(g,0,0,16,16,'#1a1a28');px(g,1,1,14,10,'#2a2a44');px(g,3,3,4,6,'#0a0a14');px(g,9,3,4,6,'#0a0a14');px(g,4,5,2,2,'#5a5a78');px(g,10,5,2,2,'#5a5a78');px(g,0,12,16,4,'#5a5a78');px(g,0,12,16,1,'#8a8aa8');});
+mk(50,(g,f,r)=>{px(g,0,0,16,16,'#b8b8c0');for(let i=0;i<6;i++)px(g,r()*15|0,r()*15|0,2,1,'#a0a0aa');});
+mk(51,g=>{px(g,0,0,16,16,'#b8b8c0');px(g,0,8,16,8,'#8a8a96');px(g,0,6,16,2,'#d8d8e4');px(g,0,0,16,6,'#a0a0ac');px(g,0,14,16,2,'#5a5a66');});
+mk(52,g=>{px(g,0,0,16,16,'rgba(0,0,0,0)');g.clearRect(0,0,16,16);px(g,1,6,14,5,'#8a5a2c');px(g,1,6,14,1,'#c08a4a');px(g,2,11,2,4,'#3a3a48');px(g,12,11,2,4,'#3a3a48');px(g,1,3,14,3,'#a8743c');});
+mk(54,g=>{px(g,0,0,16,16,'#d8cbb0');px(g,0,12,16,4,'#8a7a5e');box(g,2,2,12,9,'#f6f0e0');px(g,4,4,8,1,'#c8402e');px(g,4,6,6,1,'#3a8a88');px(g,4,8,7,1,'#e8c14a');});
+mk(55,g=>{px(g,0,0,16,16,'#6a7280');px(g,1,1,14,14,'#8a94a4');px(g,1,1,14,2,'#a8b2c2');px(g,5,10,6,3,'#3a3a48');px(g,2,6,12,1,'#3a424e');for(let x=3;x<13;x+=2)px(g,x,3,1,2,'#3a424e');});
+mk(57,g=>{g.drawImage(TILES[1][0],0,0);px(g,7,4,2,11,'#8a8a96');px(g,3,0,10,6,'#2a6ad0');px(g,4,1,8,4,'#fff');px(g,6,2,4,2,'#2a6ad0');});
+mk(58,g=>{g.drawImage(TILES[1][0],0,0);px(g,4,4,8,11,'#4a5a6a');px(g,3,3,10,2,'#6a7a8a');px(g,5,7,6,1,'#2a3a4a');});
+mk(59,g=>{px(g,0,0,16,16,'#d8cbb0');box(g,2,1,12,14,'#e8e8f0');px(g,3,7,10,1,'#9aa6b0');px(g,11,3,1,3,'#7a8690');px(g,11,9,1,4,'#7a8690');});
+mk(60,g=>{g.clearRect(0,0,16,16);box(g,0,3,16,10,'#25252f');px(g,1,4,14,8,'#1a2a4a');px(g,2,5,6,3,'#4a8ad8');px(g,10,6,4,4,'#e8c14a');px(g,6,13,4,2,'#3a3a48');});
+mk(61,g=>{px(g,0,0,16,16,'#d8cbb0');px(g,0,12,16,4,'#8a7a5e');px(g,7,2,2,13,'#4a3a2a');px(g,3,2,10,2,'#4a3a2a');px(g,3,4,3,8,'#2f6a3a');px(g,10,4,3,6,'#8a8a96');});
+mk(62,g=>{g.clearRect(0,0,16,16);px(g,5,12,6,2,'#3a3a48');px(g,7,6,2,7,'#3a3a48');px(g,4,6,2,3,'#3a3a48');px(g,10,6,2,3,'#3a3a48');});
+mk(63,g=>{g.clearRect(0,0,16,16);box(g,0,3,16,10,'#caa06a');px(g,0,3,16,2,'#e6c28a');px(g,3,6,5,3,'#e86a8a');px(g,9,6,4,3,'#6ab8e8');});
+mk(64,g=>{g.clearRect(0,0,16,16);box(g,2,4,12,11,'#a87438');px(g,2,4,12,3,'#c8904a');px(g,5,8,6,3,'#e8e0c8');px(g,6,2,4,3,'#d84a4a');});
+mk(65,g=>{px(g,0,0,16,16,'#7a4a22');px(g,0,0,16,6,'#d0a060');px(g,0,6,16,1,'#4a2a10');px(g,3,0,10,6,'#8a8a96');px(g,4,1,8,4,'#4a4a56');px(g,6,2,2,2,'#ff6a4a');px(g,0,10,16,1,'#5a3416');});
+mk(67,g=>{px(g,0,0,16,16,'#5a3a22');px(g,1,4,14,8,'#8a5a30');px(g,3,7,10,2,'#c8a060');px(g,6,5,4,1,'#e8c882');});
+const SOLID=new Set([5,6,7,8,9,10,11,12,13,24,25,26,27,28,29,36,37,38,39,40,41,42,43,44,45,47,49,51,52,54,55,57,58,59,60,61,62,63,64,65]);
+const SEE=new Set([37,65]);
+
+/* ---------- sprites ---------- */
+const PAL={
+  jay:{hair:'#3a2418',skin:'#f0c098',shirt:'#2a62c8',pants:'#3a4a7a',shoe:'#f4f4f4',phones:'#2a2a32',hood:'#2a62c8'},
+  mom:{hair:'#6a3a22',skin:'#f0c098',shirt:'#d86a98',pants:'#4a4a6a',long:1},
+  kai:{hair:'#2a2a2a',skin:'#c89468',shirt:'#3a3a3a',pants:'#2a2a36',cap:'#6a4a2a',apron:'#8a5a2c'},
+  lena:{hair:'#d8a02a',skin:'#f6cba0',shirt:'#8a5aa8',pants:'#3a3a5a',long:1},
+  dana:{hair:'#1a1a22',skin:'#e0b088',shirt:'#e8e8ee',pants:'#2a2a36',scarf:'#2ab8b0',long:1},
+  vince:{hair:'#e83a8a',skin:'#f0c098',shirt:'#14141e',pants:'#3a2a5a',shoe:'#e83a8a',neon:1},
+  park:{hair:'#c8c8c8',skin:'#d8a478',shirt:'#e8c43a',pants:'#3a3a4a',glasses:1,beard:1},
+  zip:{hair:'#c8602a',skin:'#f0c098',shirt:'#e86a2a',pants:'#5a5a6a',cap:'#2a2a32'},
+  riley:{hair:'#2a1a1a',skin:'#c89468',shirt:'#3aa86a',pants:'#2a2a36',beanie:'#d8d84a'},
+  dot:{hair:'#3a2a5a',skin:'#f0c098',shirt:'#2a2a2a',pants:'#2a2a2a',phones:'#e84a4a',long:1},
+  tony:{hair:'#3a2a1a',skin:'#e8b88c',shirt:'#f4f4f4',pants:'#3a3a3a',cap:'#c8402e',apron:'#c8402e',beard:1},
+  okafor:{hair:'#d8d8e8',skin:'#8a5a3c',shirt:'#e8a02a',pants:'#6a4a6a',long:1,skirt:1},
+  ben:{hair:'#5a3a22',skin:'#f0c098',shirt:'#8a8a96',pants:'#3a4a7a',glasses:1},
+  gloria:{hair:'#2a2a2a',skin:'#a87050',shirt:'#2a4a8a',pants:'#2a3a6a',cap:'#2a4a8a',long:1},
+  pete:{hair:'#a8a8a8',skin:'#d8a478',shirt:'#8a5a2c',pants:'#4a4a3a',beanie:'#5a3a2a',beard:1},
+  marge:{hair:'#e8e8f0',skin:'#f0c8a0',shirt:'#e86a8a',pants:'#3a6a9a',long:1}
+};
+PAL.jayG=Object.assign({},PAL.jay,{guitar:1});
+function person(g,x,y,dir,step,p,o){
+  o=o||{};if(o.bob)y-=1;
+  g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+3,y+14+(o.bob?1:0),10,2);
+  const L=step===1?1:0,R=step===2?1:0,sh=p.shoe||'#4a2a14';
+  box(g,x+4,y+11,3,4-L,p.pants);box(g,x+9,y+11,3,4-R,p.pants);
+  px(g,x+4,y+14-L,3,1,sh);px(g,x+9,y+14-R,3,1,sh);
+  if(p.skirt)box(g,x+3,y+10,10,4,p.pants);
+  if(p.guitar&&dir!=='up'){
+    if(dir==='down'){px(g,x+12,y+1,2,8,'#5a3416');px(g,x+11,y+9,4,4,'#b8742c');}
+    else if(dir==='left'){px(g,x+11,y+1,2,8,'#5a3416');box(g,x+9,y+8,6,5,'#b8742c');}
+    else{px(g,x+3,y+1,2,8,'#5a3416');box(g,x+1,y+8,6,5,'#b8742c');}
+  }
+  box(g,x+3,y+7,10,5,p.shirt);
+  if(p.apron)px(g,x+5,y+9,6,3,p.apron);
+  if(dir==='down'||dir==='up'){
+    box(g,x+1,y+8,2,4,p.shirt);box(g,x+13,y+8,2,4,p.shirt);
+    px(g,x+1,y+11,2,1,p.skin);px(g,x+13,y+11,2,1,p.skin);
+  }else{box(g,x+6,y+8,4,4,p.shirt);px(g,x+6,y+11,4,1,p.skin);}
+  if(p.scarf)px(g,x+4,y+7,8,2,p.scarf);
+  if(p.neon)px(g,x+4,y+8,8,1,'#4ae8ff');
+  if(o.arms){box(g,x+0,y+1,3,7,p.shirt);box(g,x+13,y+1,3,7,p.shirt);px(g,x+0,y+1,3,2,p.skin);px(g,x+13,y+1,3,2,p.skin);}
+  if(p.guitar&&dir==='up'){box(g,x+4,y+6,8,8,'#b8742c');px(g,x+7,y+9,2,2,'#3a2410');px(g,x+6,y+6,4,1,'#5a3416');}
+  if(p.hood&&dir==='up')px(g,x+3,y+5,10,4,p.hood);
+  box(g,x+3,y,10,8,p.skin);
+  const h=p.hair;
+  if(dir==='up'){px(g,x+3,y,10,8,h);if(p.long)px(g,x+3,y+7,10,3,h);}
+  else if(dir==='down'){
+    px(g,x+3,y,10,3,h);px(g,x+3,y+3,2,3,h);px(g,x+11,y+3,2,3,h);
+    px(g,x+5,y+5,1,2,'#16121c');px(g,x+10,y+5,1,2,'#16121c');
+    if(p.long){px(g,x+2,y+3,2,7,h);px(g,x+12,y+3,2,7,h);}
+    if(p.beard)px(g,x+5,y+6,6,2,'#dcdcdc');
+    if(p.glasses){px(g,x+4,y+4,3,3,'#16121c');px(g,x+9,y+4,3,3,'#16121c');px(g,x+5,y+5,1,1,'#9ad4f2');px(g,x+10,y+5,1,1,'#9ad4f2');}
+  }else{
+    const L2=dir==='left';
+    px(g,x+3,y,10,3,h);px(g,L2?x+8:x+3,y+3,5,5,h);
+    px(g,L2?x+4:x+11,y+5,1,2,'#16121c');
+    if(p.beard)px(g,L2?x+3:x+9,y+6,4,2,'#dcdcdc');
+    if(p.long)px(g,L2?x+8:x+3,y+7,5,3,h);
+    if(p.glasses)px(g,L2?x+3:x+10,y+4,3,3,'#16121c');
+  }
+  if(p.phones){px(g,x+2,y+3,2,4,p.phones);px(g,x+12,y+3,2,4,p.phones);px(g,x+3,y,10,1,p.phones);}
+  if(p.cap){box(g,x+2,y-1,12,3,p.cap);if(dir==='down')px(g,x+2,y+2,12,1,'rgba(0,0,0,.3)');else if(dir==='left')px(g,x,y+1,4,2,p.cap);else if(dir==='right')px(g,x+12,y+1,4,2,p.cap);}
+  if(p.beanie){box(g,x+3,y-2,10,4,p.beanie);px(g,x+7,y-3,2,2,p.beanie);}
+}
+function dogSprite(g,x,y,t){
+  g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+1,y+13,14,2);
+  box(g,x+3,y+7,10,6,'#e8d8b0');box(g,x+10,y+5,5,6,'#e8d8b0');px(g,x+13,y+7,2,2,'#2a1810');
+  box(g,x+9,y+3,2,4,'#a0703c');px(g,x+2,y+8+(Math.floor(t*6)%2),2,1,'#a0703c');
+  px(g,x+4,y+13,2,2,'#c8b890');px(g,x+10,y+13,2,2,'#c8b890');
+}
+function carSprite(g,x,y,dir,col){
+  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+1,y+12,28,3);
+  box(g,x,y+2,30,10,col);px(g,x+2,y+3,26,2,'rgba(255,255,255,.28)');
+  const wx=dir>0?x+16:x+6;box(g,wx,y+4,9,6,'#8ccaf0');px(g,wx,y+4,9,2,'#bfe6ff');
+  px(g,dir>0?x+28:x,y+4,2,2,'#ffe27a');px(g,dir>0?x:x+28,y+4,2,2,'#e84a4a');
+  px(g,x+4,y+12,5,3,'#1a1a22');px(g,x+21,y+12,5,3,'#1a1a22');
+}
+function icon(g,t,x,y){
+  if(t==='slice'){
+    box(g,x+1,y+2,13,9,'#f0b84a');px(g,x+2,y+3,11,2,'#d8402e');px(g,x+4,y+6,2,2,'#d8402e');px(g,x+9,y+7,2,2,'#d8402e');px(g,x+1,y+10,13,2,'#c8883a');
+  }else if(t==='guitar'){
+    box(g,x+6,y-1,3,9,'#5a3416');box(g,x+3,y+7,9,8,'#b8742c');px(g,x+6,y+10,3,3,'#2a1810');
+  }else if(t==='phone'){
+    box(g,x+3,y,9,15,'#2a2a38');px(g,x+4,y+2,7,10,'#4ae8ff');
+  }
+}
+/* ---------- story data ---------- */
+const EVD={
+  cup:{n:'Latte Cup',d:'A cup with "DANA" scrawled on it, left on my table at Brew & Beans.'},
+  pick:{n:'Neon Ghosts Pick',d:'A guitar pick with the Neon Ghosts logo. Found on the cafe floor.'},
+  receipt:{n:'Cafe Receipt',d:'Kai\'s register receipt for the DANA latte: ordered at 2:04 PM.'},
+  sheet:{n:'Check-in Sheet',d:'Dot\'s stage sheet: Riley signed in at 1:32 PM and never left.'},
+  scorelog:{n:'Arcade Score Log',d:'Mr. Park\'s log: Vince played Galaxy Run at 2:12 PM. In the arcade.'},
+  clip:{n:'Skate Clip',d:'Zip\'s video from 2:20 PM. In the background a teal hatchback with a VINYL VAULT sticker speeds past.'},
+  ledger:{n:'Vault Ledger',d:'Dana\'s ledger: "1972 Tele Thinline. Collector pays $12,000. Jay refused $3,000." Underlined twice.'},
+  jacket:{n:'Green Jacket',d:'A forest-green jacket with sunglasses in the pocket, hanging in the Vinyl Vault.'},
+  photo:{n:'Old Photo',d:'Dad holding Old Sunny. The engraved plate on the case reads "1972".'}
+};
+const SUSPECTS=['Vince','Zip','Riley','Dana'];
+const S=(who,...ts)=>ts.map(t=>({who,text:t}));
+const J=(...ts)=>S('Jay',...ts);
+
+/* ---------- map helpers ---------- */
+function mkGrid(w,h,v){return Array.from({length:h},()=>Array(w).fill(v));}
+function rect(g,x,y,w,h,t){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(g[j]&&g[j][i]!==undefined)g[j][i]=t;}
+function building(g,x,y,w,wall,roof,doorOff){
+  rect(g,x,y,w,2,roof);rect(g,x,y+2,w,1,wall);rect(g,x,y+3,w,1,wall);
+  for(let i=1;i<w-1;i++)g[y+3][x+i]=13;
+  g[y+3][x+doorOff]=18;
+}
+const LEGI={'#':36,'c':37,'t':38,'S':39,'A':40,'W':41,'O':42,'C':43,'B':44,'P':45,'r':46,'k':47,'p':54,'F':59,'T':60,'R':61,'g':62,'f':63,'L':64,'E':65,'D':67};
+function parseI(rows,floor){return rows.map(r=>[...r].map(ch=>ch==='.'?floor:LEGI[ch]));}
+
+/* ---------- derived mystery state ---------- */
+const motive=()=>has('ledger')||F.momDana||F.rileyDana||F.danaOffer||F.danaMotive;
+const alibiBroken=()=>has('receipt')&&F.danaClaim;
+const linked=()=>has('clip')||F.tonyCar||F.gloria||F.marge||(has('jacket')&&F.kaiGreen);
+const proofCount=()=>(motive()?1:0)+(alibiBroken()?1:0)+(linked()?1:0);
+const cleared=n=>n==='Vince'?has('scorelog'):n==='Zip'?has('clip'):n==='Riley'?has('sheet'):false;
+
+let maps,map;
+function npcById(id){for(const k in maps){const n=maps[k].npcs.find(x=>x.id===id);if(n)return n;}return null;}
+
+function buildWorld(){
+  const M={};
+  /* ===== TOWN (Maple Street) ===== */
+  const g=mkGrid(48,34,0);
+  const town={name:'town',w:48,h:34,g,npcs:[],doors:{},objs:{},outdoor:true,lamps:[],signs:[]};
+  for(let y=0;y<34;y++)for(let x=0;x<48;x++)if(x===0||x===47||y<2||y>31)g[y][x]=5;
+  rect(g,1,7,46,2,1);rect(g,1,9,46,4,2);rect(g,1,10,46,1,3);rect(g,1,13,46,2,1);
+  rect(g,19,9,2,4,4);rect(g,37,9,2,4,4);rect(g,19,7,2,2,1);rect(g,37,7,2,2,1);
+  building(g,2,3,7,9,25,3);building(g,11,3,8,8,24,3);building(g,21,3,7,12,28,3);
+  building(g,30,3,7,11,27,3);building(g,39,3,7,10,26,3);
+  building(g,2,15,7,12,28,3);
+  rect(g,1,19,12,2,1);rect(g,19,15,2,7,1);
+  /* plaza + stage */
+  rect(g,11,22,13,10,1);rect(g,13,22,9,1,49);rect(g,13,23,9,3,48);
+  /* skate park + bus stop */
+  rect(g,36,22,11,10,50);rect(g,44,24,2,3,51);rect(g,36,30,3,1,52);rect(g,41,30,3,1,52);
+  rect(g,37,15,9,4,1);
+  for(let x=38;x<=45;x++)g[15][x]=55;
+  g[17][41]=52;g[17][42]=52;g[17][38]=57;
+  /* pond */
+  rect(g,26,18,6,5,7);
+  const put=(t,list)=>list.forEach(p=>{if(g[p[1]][p[0]]===0)g[p[1]][p[0]]=t;});
+  put(5,[[10,15],[11,16],[12,17],[13,15],[24,17],[25,17],[24,18],[33,18],[33,19],[32,23],[25,23],[26,24],[10,24],[10,26],[10,28],[24,26],[24,28],[24,30],[34,25],[35,27],[34,29],[15,19],[16,20],[2,23],[3,24],[2,26],[4,28],[8,23],[9,25],[3,30],[6,29],[9,30],[28,26],[30,27],[28,29],[31,30],[34,16],[35,20],[46,20],[46,29],[1,12],[46,12]]);
+  put(6,[[14,15],[23,16],[29,16],[7,22],[12,20],[34,21],[22,20]]);
+  g[8][10]=29;g[8][20]=29;g[8][29]=29;g[8][38]=29;g[8][46]=29;
+  g[8][9]=58;g[14][31]=58;
+  for(const l of [[10,8],[20,8],[29,8],[38,8]])town.lamps.push(l);
+  town.signs=[{t:'MAPLE APTS',x:5,c:'#cfe3ff'},{t:'BREW & BEANS',x:15,c:'#ffd9a0'},{t:'VINYL VAULT',x:24,c:'#b8fff0'},{t:'NEON ARCADE',x:33,c:'#ff8ad8'},{t:"TONY'S SLICE",x:42,c:'#ffb0a0'}];
+  town.signs2=[{t:'SUDS & DUDS',x:5,y:17,c:'#d8f0ff'}];
+  town.doors={'5,6':{map:'home',x:5,y:7,dir:'up'},'14,6':{map:'cafe',x:6,y:8,dir:'up'},'24,6':{map:'vinyl',x:6,y:8,dir:'up'},
+    '33,6':{map:'arcade',x:6,y:8,dir:'up'},'42,6':{map:'pizza',x:5,y:7,dir:'up'},'5,18':{map:'laundro',x:5,y:7,dir:'up'}};
+  town.cars=[{x:20,y:153,d:-1,sp:34,c:'#d84a4a'},{x:180,y:153,d:-1,sp:28,c:'#e8c43a'},{x:480,y:153,d:-1,sp:40,c:'#5a8ad8'},
+    {x:100,y:185,d:1,sp:36,c:'#4ab86a'},{x:360,y:185,d:1,sp:30,c:'#d8d8e4'},{x:600,y:185,d:1,sp:42,c:'#8a5ad8'}];
+
+  /* ===== INTERIORS ===== */
+  const home={name:'home',w:12,h:9,outdoor:false,npcs:[],objs:{},doors:{'5,8':{map:'town',x:5,y:7,dir:'down'}},
+    g:parseI(['############','#p.kk.B..FF#','#..........#','#.g..rrr.T.#','#....rrr...#','#.C..rrr.P.#','#.C........#','#..........#','#####D######'],30)};
+  const cafe={name:'cafe',w:14,h:10,outdoor:false,npcs:[],objs:{},doors:{'6,9':{map:'town',x:14,y:7,dir:'down'}},
+    g:parseI(['##############','#pp.pp.pp..PP#','#............#','#.cccccccc...#','#............#','#..t..t..t...#','#............#','#.t..t..t..P.#','#............#','######D#######'],31)};
+  const vinyl={name:'vinyl',w:14,h:10,outdoor:false,npcs:[],objs:{},doors:{'6,9':{map:'town',x:24,y:7,dir:'down'}},
+    g:parseI(['##############','#SSSS..SSSSRp#','#............#','#.SS......SS.#','#............#','#.cccccc..g..#','#............#','#.SS......SS.#','#............#','######D#######'],32)};
+  const arcade={name:'arcade',w:14,h:10,outdoor:false,npcs:[],objs:{},doors:{'6,9':{map:'town',x:33,y:7,dir:'down'}},
+    g:parseI(['##############','#AAA..AAA..pp#','#............#','#.AA..AA..AA.#','#............#','#............#','#.cccccc.....#','#............#','#............#','######D#######'],33)};
+  const pizza={name:'pizza',w:12,h:9,outdoor:false,npcs:[],objs:{},doors:{'5,8':{map:'town',x:42,y:7,dir:'down'}},
+    g:parseI(['############','#OO.pp.pp..#','#..........#','#.cccccccc.#','#..........#','#.t..t..t..#','#..........#','#.t..t..t..#','#####D######'],35)};
+  const laundro={name:'laundro',w:12,h:9,outdoor:false,npcs:[],objs:{},doors:{'5,8':{map:'town',x:5,y:19,dir:'down'}},
+    g:parseI(['############','#WWWW.WWWW.#','#..........#','#WWWW.WWWW.#','#..........#','#..ffff....#','#.L.......P#','#..........#','#####D######'],34)};
+  Object.assign(M,{town,home,cafe,vinyl,arcade,pizza,laundro});
+  maps=M;
+
+  const add=(m,o)=>{o.asked={};o.t0=Math.random()*10;o.dir=o.dir||'down';m.npcs.push(o);return o;};
+  const obj=(m,x,y,fn,sp)=>{m.objs[x+','+y]={fn,sp};};
+
+  /* ----- HOME ----- */
+  add(home,{id:'mom',name:'Mom',x:8,y:6,pal:PAL.mom,topics:[
+    {l:'Ask about Old Sunny',t:()=>S('Mom','Your dad\'s guitar? Honey, you took it to Brew & Beans before rehearsal. You said you needed a coffee first.','Did you leave it there? Oh, you and that head of yours!'),fx:()=>{F.momAsk=1;note('mom','Mom: I last saw Old Sunny when I headed to Brew & Beans (north row, 2nd building).');}},
+    {l:'Who knew it was valuable?',r:()=>F.momAsk,t:()=>S('Mom','Well, Dana from Vinyl Vault called Tuesday. She offered to buy it. Wouldn\'t take no for an answer.','But Dana is a sweetheart. I\'m sure it\'s nothing.'),fx:()=>{F.momDana=1;note('momdana','Mom: Dana (Vinyl Vault) wanted to buy Old Sunny and pushed hard.');}},
+    {l:'Any advice?',t:()=>S('Mom','Ask around, check every story, and don\'t accuse anyone without proof. Detectives need evidence, sweetheart!'),c:1}]});
+  obj(home,1,1,()=>{if(has('photo'))return S('','Dad and Old Sunny. The plate on the case says 1972.');gain('photo');note('year','The engraved plate on Old Sunny says 1972.');return S('','A framed photo of Dad holding Old Sunny, taken the day he got it.','The engraved plate on the case reads: "1972".');},()=>!has('photo'));
+  obj(home,2,3,()=>S('','Old Sunny\'s empty stand. A guitar pick lies on the floor... mine. Nothing else.','The case was not even here. Someone took it from the cafe.'));
+  obj(home,9,3,()=>S('','The local news is on. "Tonight: the Maple Street Showcase at the Plaza, 8 PM!"'));
+
+  /* ----- CAFE ----- */
+  add(cafe,{id:'kai',name:'Kai',x:5,y:2,pal:PAL.kai,topics:[
+    {l:'Seen my guitar?',t:()=>S('Kai','Your Tele was on the table by the window. Then the 2 o\'clock rush hit and I lost track. Sorry, man!'),fx:()=>{F.kaiAsk=1;note('kai1','Kai: Old Sunny vanished during the 2 PM rush at the cafe.');}},
+    {l:'Who was in here?',r:()=>F.kaiAsk,t:()=>S('Kai','Vince from the Neon Ghosts came in around noon. A skater kid dashed in for water.','And a woman in a green jacket and big sunglasses. Great tipper, didn\'t catch her name.'),fx:()=>{F.kaiGreen=1;note('kai2','Kai: a woman in a green jacket + sunglasses was in the cafe. Vince at noon. A skater kid too.');}},
+    {l:'Security camera?',r:()=>F.kaiAsk,t:()=>S('Kai','Broken since Monday. Boss keeps saying he\'ll fix it. Sorry!')}],
+    present:{
+      cup:{t:()=>S('Kai','That\'s from my station. The order printed a receipt... here, it says 2:04 PM.','The green jacket lady! She ordered that one.'),fx:()=>{gain('receipt');F.kaiGreen=1;note('kai3','Kai: the DANA latte was ordered at 2:04 PM by the green jacket woman.');}},
+      pick:{t:()=>S('Kai','Neon Ghosts pick. Vince was here at noon and he\'s always dropping those. Probably his.')},
+      clip:{t:()=>S('Kai','That teal car? Looks like Dana\'s from Vinyl Vault. She drives like she\'s late for a flight.')}}});
+  add(cafe,{id:'lena',name:'Lena',x:10,y:7,pal:PAL.lena,dir:'left',topics:[
+    {l:'Chat',t:()=>S('Lena','I\'m studying for finals and this cafe has the best chai. Wait, you\'re the guitar kid! Good luck tonight!'),c:1},
+    {l:'Notice anything?',t:()=>S('Lena','The guy with pink hair left around noon. After that it was chaos. Someone knocked over a chair near the window.'),fx:()=>note('lena','Lena: Vince (pink hair) left the cafe around noon.')}]});
+  obj(cafe,3,5,()=>{if(has('cup'))return S('','My table by the window. Empty except for crumbs.');gain('cup');return S('','My table. Old Sunny\'s case is gone!','But a cup was left behind. A name scrawled on the side: "DANA".');},()=>!has('cup'));
+  obj(cafe,8,6,()=>{if(has('pick'))return S('','Just a clean floor now.');gain('pick');return S('','Something small on the floor: a guitar pick printed with a neon ghost logo.');},()=>!has('pick'));
+  obj(cafe,4,1,()=>S('','Menu: Chai, Cold Brew, Oat Latte, "The Jay Special"? Hm, that\'s new.'));
+
+  /* ----- VINYL VAULT ----- */
+  const dana=add(vinyl,{id:'dana',name:'Dana',x:4,y:4,pal:PAL.dana,topics:[
+    {l:'Ask about Old Sunny',t:()=>S('Dana','Old Sunny is gone? Oh, kid, I\'m sorry. I\'ll be honest: I offered to buy it. Three grand, cash. You said no. End of story.'),fx:()=>{F.danaOffer=1;note('d1','Dana admits she offered $3,000 for Old Sunny.');}},
+    {l:'Where were you at 2?',t:()=>S('Dana','Right here. Well, I ran to Brew & Beans for a latte around 1:30. Left by 1:50 at the latest. Then back to the shop.'),fx:()=>{F.danaClaim=1;note('d2','Dana says she left the cafe by 1:50 PM.');}},
+    {l:'Try the floor guitar',t:()=>S('Dana','Go on, play something! The Fender over there is a floor model.'),fx:()=>{},end:()=>playTrial()},
+    {l:'About the collector',r:()=>F.danaPlayed,t:()=>S('Dana','Fine, you earned it. A collector in Chicago pays top dollar for a \'72 Tele Thinline. Twelve thousand.','I may have mentioned it to... myself. Hypothetically.'),fx:()=>{F.danaMotive=1;note('d3','Dana knew Old Sunny is worth $12,000 to a collector in Chicago.');}}],
+    present:{
+      cup:{t:()=>S('Dana','Sure, my cup. I told you I stopped at the cafe. Half of Maple Street does.')},
+      receipt:{t:()=>S('Dana','2:04? Okay, time flies when you\'re caffeinated. Doesn\'t prove a thing.'),fx:()=>{F.danaShaken=1;}},
+      ledger:{t:()=>S('Dana','That is a private ledger! Okay... so I wanted it. Wanting isn\'t stealing.')},
+      jacket:{t:()=>S('Dana','Half the town owns a green jacket. That one is on sale, actually.')},
+      clip:{t:()=>S('Dana','There are a lot of teal hatchbacks in this town. Probably.')},
+      photo:{t:()=>S('Dana','A lovely photo. Your dad had great taste.')}}});
+  const trialNotes=()=>{const n=[],lanes=[0,2,1,3,0,1,3,2,0,3,1,2];lanes.forEach((l,i)=>n.push([i*0.7,l]));return n;};
+  function playTrial(){
+    startRhythm({notes:trialNotes(),speed:70,need:0.5,title:'FLOOR MODEL',quit:true,onEnd:(pct,quit)=>{
+      spend(3);
+      if(quit)return say(S('Dana','Shy? Come back when you\'re ready.'),()=>convo(dana));
+      if(pct>=0.5){F.danaPlayed=1;say(S('Dana','Not bad at all! Okay, ask me anything. You\'ve earned it.'),()=>convo(dana));}
+      else say(S('Dana','Ouch. Warm up and try again, rock star.'),()=>convo(dana));
+    }});
+  }
+  obj(vinyl,6,5,()=>{if(has('ledger'))return S('','Dana\'s ledger. The 1972 Tele entry is underlined twice.');gain('ledger');note('l1','Dana\'s ledger lists a collector paying $12,000 for a 1972 Tele.');return S('','Dana\'s ledger lies open on the counter.','"1972 Tele Thinline. Collector pays $12,000. Jay refused $3,000." Underlined twice.');},()=>!has('ledger'));
+  obj(vinyl,11,1,()=>{if(has('jacket'))return S('','Dana\'s green jacket. Sunglasses still in the pocket.');gain('jacket');return S('','A coat rack. A forest-green jacket hangs here with big sunglasses in the pocket.','A green jacket and sunglasses... like the person Kai described?');},()=>!has('jacket'));
+  obj(vinyl,10,5,()=>{playTrial();return null;});
+  obj(vinyl,4,3,()=>S('','Vinyl bins: "Rock", "Soul", "Local Heroes". A used copy of the Neon Ghosts demo for $2.'));
+
+  /* ----- ARCADE ----- */
+  add(arcade,{id:'vince',name:'Vince',x:2,y:4,pal:PAL.vince,dir:'up',topics:[
+    {l:'Ask about Old Sunny',t:()=>S('Vince','Heard you lost it. Rough. Not gonna lie, it makes our odds look better tonight. But I didn\'t touch it, man.'),fx:()=>{F.vinceMotive=1;note('v1','Vince: rival band. Benefits if Jay can\'t play. Denies it.');}},
+    {l:'Where were you at 2?',t:()=>S('Vince','Right here, chasing the Galaxy Run high score. Ask Mr. Park, he logs everything.'),fx:()=>{F.vinceAlibi=1;note('v2','Vince says he was at the arcade at 2. Mr. Park keeps a log.');}}],
+    present:{pick:{t:()=>S('Vince','Yeah, mine. Dropped it at the cafe around noon. That doesn\'t make me a thief.')},
+      scorelog:{t:()=>S('Vince','See? 2:12 PM, Galaxy Run. Told you.')}}});
+  add(arcade,{id:'park',name:'Mr. Park',x:4,y:7,pal:PAL.park,dir:'up',topics:[
+    {l:'Ask about Vince',t:()=>S('Mr. Park','That boy lives here. Since quarter to two, anyway.'),fx:()=>{F.parkAsk=1;}},
+    {l:'Can I see your log?',r:()=>F.parkAsk,t:()=>F.simonWon?S('Mr. Park','Already earned it. Here: "VNC, Galaxy Run, 2:12 PM." And he played until 3:30.'):S('Mr. Park','My records aren\'t free. Beat my Memory Master machine and I\'ll hand it over.','It\'s the cabinet in the middle of the arcade.'),fx:()=>{if(F.simonWon)gain('scorelog');F.parkTest=1;}},
+    {l:'Any hints?',t:()=>S('Mr. Park','Everyone in this town leaves a trail. You just have to know where to look.'),c:1}]});
+  obj(arcade,6,3,()=>{startSimon(()=>{F.simonWon=1;gain('scorelog');note('v3','Arcade log: Vince was at Galaxy Run at 2:12 PM. He is in the clear.');say(S('Mr. Park','Impressive! Here is the log: "VNC, Galaxy Run, 2:12 PM."'));});return null;},()=>!F.simonWon);
+  obj(arcade,11,1,()=>S('','Galaxy Run leaderboard: 1. VNC 99,420. 2. ZIP 71,000. 3. KAI 58,300. Hm, no times listed.'));
+  obj(arcade,2,3,()=>S('','Galaxy Run. The cabinet is warm and the screen says "READY".'));
+
+  /* ----- PIZZA ----- */
+  add(pizza,{id:'tony',name:'Tony',x:5,y:2,pal:PAL.tony,topics:[
+    {l:'Ask about Old Sunny',t:()=>S('Tony','I was out on deliveries from 2 to 3. Haven\'t seen your guitar, pal.')},
+    {l:'Got a slice?',t:()=>F.gotSlice?S('Tony','One slice per customer! Come back after the show.'):S('Tony','For the star of tonight\'s show? On the house!'),fx:()=>{if(!F.gotSlice){F.gotSlice=1;G.inv.slice=1;toastMsg('Got a pizza slice!');sfx('item');}},c:1}],
+    present:{clip:{t:()=>S('Tony','That teal hatchback! I passed it near the bus stop around 2:25. A woman was hauling a long case toward the lockers.'),fx:()=>{F.tonyCar=1;note('t1','Tony: a teal hatchback near the bus stop at 2:25. A woman hauled a long case to the lockers.');}},
+      cup:{t:()=>S('Tony','DANA? Dana from Vinyl Vault? She orders extra pepperoni.')}}});
+  obj(pizza,5,1,()=>S('','Posters of old arcade games and a framed dollar bill.'));
+
+  /* ----- LAUNDROMAT ----- */
+  add(laundro,{id:'okafor',name:'Mrs. Okafor',x:8,y:4,pal:PAL.okafor,topics:[
+    {l:'Black guitar case?',t:()=>S('Mrs. Okafor','Oh yes! A black case turned up in my lost and found at three. I haven\'t opened it. It\'s in the bin.'),fx:()=>{F.okaAsk=1;}},
+    {l:'Chat',t:()=>S('Mrs. Okafor','Seventeen years running this place. People leave everything: socks, keys, once a parrot.'),c:1}]});
+  add(laundro,{id:'ben',name:'Ben',x:3,y:2,pal:PAL.ben,dir:'down',topics:[
+    {l:'Chat',t:()=>S('Ben','Laundry day, same as always. Hey, is that your band tonight? I\'ll be there!'),c:1}]});
+  obj(laundro,2,6,()=>{if(F.okaDone)return S('','Just socks and a ukulele case.');F.okaDone=1;spend(3);note('uke','Laundromat black case: a ukulele, not Old Sunny.');return S('','You open the black case... a ukulele! A label reads: "BEN\'S".','Not Old Sunny. Dead end, but at least it was a cute ukulele.');},()=>F.okaAsk&&!F.okaDone);
+
+  /* ----- TOWN NPCS ----- */
+  add(town,{id:'pete',name:'Old Pete',x:16,y:8,pal:PAL.pete,dir:'left',topics:[
+    {l:'Ask about Old Sunny',t:()=>S('Old Pete','Your dad\'s \'72 Tele Thinline? Built the year he turned twenty. Nineteen seventy-two. Never forget a guitar like that.'),fx:()=>{F.year=1;note('year','Old Pete: Old Sunny was built in 1972.');}},
+    {l:'Where would you hide it?',t:()=>S('Old Pete','If I wanted to hide a case in this town, I\'d use a bus stop locker. And pick a code I\'d never forget. A year, maybe.'),fx:()=>{F.peteHint=1;note('pete','Pete: bus stop lockers use 4-digit codes. People pick years that matter.');}}]});
+  add(town,{id:'marge',name:'Marge',x:27,y:14,pal:PAL.marge,dir:'right',topics:[
+    {l:'Seen anything odd?',t:()=>S('Marge','Now that you mention it, a lady in a green jacket asked me for quarters near the bus stop around 2:20. In a terrible hurry. Lugging a long case!'),fx:()=>{F.marge=1;note('marge','Marge: a green-jacket woman begged her for quarters at the bus stop around 2:20, carrying a long case.');}},
+    {l:'Chat',t:()=>S('Marge','Biscuit and I walk this loop every day. He loves the pond. I love the gossip.'),c:1}]});
+  add(town,{id:'biscuit',name:'Biscuit',x:28,y:14,pal:null,type:'dog',topics:[
+    {l:'Pet the dog',t:()=>S('','Biscuit wags his whole body. Best boy on Maple Street.'),c:0}]});
+  add(town,{id:'gloria',name:'Gloria',x:40,y:17,pal:PAL.gloria,dir:'up',topics:[
+    {l:'Ask about lockers',t:()=>S('Gloria','Locker 14 got used around 2:30. A woman in a green jacket and big sunglasses, paid in quarters. They need a four digit code. I can\'t open it.'),fx:()=>{F.gloria=1;F.lockerKnown=1;note('g1','Gloria: locker 14 at the bus stop used at 2:30 by a green-jacket woman. It needs a 4-digit code.');}},
+    {l:'Bus schedule?',t:()=>S('Gloria','Route 7 comes every twenty minutes. If you\'re headed to the plaza tonight, just walk. It\'s close.'),c:1}]});
+  add(town,{id:'zip',name:'Zip',x:40,y:27,pal:PAL.zip,topics:[
+    {l:'Ask about Old Sunny',t:()=>F.zipHungry?S('Zip','Still starving, dude. A slice from Tony\'s and we\'ll talk.'):S('Zip','Guitar? Dude, I\'m trying to land a trick. Bring me a slice from Tony\'s and maybe I\'ll remember something.'),fx:()=>{F.zipHungry=1;note('zip0','Zip wants a pizza slice from Tony\'s before he\'ll talk.');}},
+    {l:'Give pizza slice',r:()=>G.inv.slice,t:()=>S('Zip','Sweet, pepperoni! Okay: I was filming a kickflip at 2:20. Check my clip. There\'s a teal car in the background, flying by.'),fx:()=>{G.inv.slice=0;gain('clip');note('zip1','Zip\'s clip at 2:20 PM shows a teal hatchback with a VINYL VAULT sticker speeding past. It also puts Zip at the park.');}}],
+    present:{pick:{t:()=>S('Zip','Never seen it. I stick to skateboards.')},cup:{t:()=>S('Zip','Dude, I only drink energy drinks.')}}});
+  const dot=add(town,{id:'dot',name:'Dot',x:15,y:26,pal:PAL.dot,dir:'down',topics:[
+    {l:'Ask about tonight',t:()=>S('Dot','Doors at 7:30, you\'re on at 8. No Old Sunny, no show. Find it fast!'),c:1},
+    {l:'Is Riley here?',t:()=>S('Dot','He signed in at 1:32 and hasn\'t left the stage. Here, take the sheet if you need proof.'),fx:()=>{gain('sheet');note('dot','Dot: Riley has been at the stage since 1:32 PM. He is in the clear.');}},
+    {l:'Take the stage!',r:()=>F.guitar,t:()=>S('Dot','There you are! And you have Old Sunny! Let\'s rock!'),fx:()=>{},end:()=>startConcert()}]});
+  add(town,{id:'riley',name:'Riley',x:18,y:24,pal:PAL.riley,dir:'down',topics:[
+    {l:'Ask about Old Sunny',t:()=>S('Riley','Dude, where is it?! We argued about the setlist Tuesday but I would NEVER do that to you.'),fx:()=>{F.rileyAsk=1;note('r1','Riley: argued with Jay about the setlist, but denies taking the guitar.');}},
+    {l:'Any enemies?',t:()=>S('Riley','Vince is salty because we beat him at Battle of the Bands. Petty? Yes. A thief? Eh. Oh, and Dana asked me yesterday if you\'d ever sell. Said she\'d pay "real money".'),fx:()=>{F.rileyDana=1;note('r2','Riley: Dana asked yesterday if Jay would sell Old Sunny, "for real money".');}}]});
+
+  /* ----- LOCKERS ----- */
+  for(let x=38;x<=45;x++){const num=x-31;
+    obj(town,x,15,()=>{
+      if(F.guitar)return S('','Locker '+num+'. Empty now.');
+      startKeypad(num);return null;},()=>false);}
+  obj(town,38,17,()=>S('','Bus stop sign: "ROUTE 7. Union Lockers, $1.50 in quarters."'));
+  return M;
+}
+/* ---------- game state ---------- */
+let G=null,F={},clock=0,state='title',DLG=null,MENU=null,trans=null,camX=0,camY=0;
+const TOAST={s:'',t:0};
+const P={x:96,y:28,dir:'down',t:0,moving:false};
+const EVENTS=[
+  {m:900,who:'Riley',t:'soundcheck is at 6, where r u??'},
+  {m:1020,who:'Mom',t:'Did you find Old Sunny? Be careful out there, sweetheart.'},
+  {m:1110,who:'Dot',t:'Doors open at 7:30. No guitar, no show!'},
+  {m:1170,who:'Riley',t:'30 MIN. please tell me you found it'}];
+function initState(){G={ev:[],clues:[],inv:{},msgs:[],minutes:870,wrong:0,foundAt:0,fired:{},kpFails:0,pct:0};F={};}
+initState();
+const has=id=>G.ev.includes(id);
+function toastMsg(s,d){TOAST.s=s;TOAST.t=d||3.2;}
+function gain(id){if(has(id))return;G.ev.push(id);toastMsg('EVIDENCE: '+EVD[id].n);sfx('item');}
+function note(id,text){
+  const c=G.clues.find(x=>x.id===id);
+  if(c){c.text=text;return;}
+  G.clues.push({id,text});toastMsg('NEW CLUE! Press C');sfx('clue');
+}
+function checkEvents(){
+  for(const e of EVENTS){if(!G.fired[e.m]&&G.minutes>=e.m){G.fired[e.m]=1;G.msgs.push(e);toastMsg('TEXT from '+e.who+': '+e.t,5);sfx('clue');}}
+}
+function spend(m){if(!F.guitar)G.minutes+=m;checkEvents();}
+const clockStr=m=>{const h=Math.floor(m/60),mm=Math.floor(m%60);return(((h+11)%12)+1)+':'+String(mm).padStart(2,'0')+' '+(h>=12?'PM':'AM');};
+
+/* ---------- dialogue ---------- */
+function say(pages,done){
+  if(typeof pages==='function')pages=pages();
+  if(!pages||!pages.length){if(done)done();return;}
+  startDialog(pages,done);
+}
+function startDialog(pages,done){DLG={pages:pages.map(p=>Object.assign({},p)),i:0,done};state='dialog';prepPage();}
+function prepPage(){
+  const p=DLG.pages[DLG.i];
+  const rows=wrap(p.text,224);
+  if(rows.length>3){p.rows=rows.slice(0,3);DLG.pages.splice(DLG.i+1,0,{who:p.who,text:rows.slice(3).join(' ')});}
+  else p.rows=rows;
+  p.total=p.rows.join('').length;p.shown=0;
+  if(p.icon)sfx('item');
+  if(p.onShow)p.onShow();
+}
+function dialogUpdate(dt){
+  const p=DLG.pages[DLG.i];
+  const prev=Math.floor(p.shown);
+  p.shown=Math.min(p.total,p.shown+dt*50);
+  const cur=Math.floor(p.shown);
+  if(cur>prev&&cur%2===0)sfx('blip');
+  if(act()){
+    if(p.shown<p.total)p.shown=p.total;
+    else{
+      DLG.i++;
+      if(DLG.i>=DLG.pages.length){const d=DLG.done;DLG=null;state='play';if(d)d();}
+      else prepPage();
+    }
+  }
+}
+
+/* ---------- menus + conversations ---------- */
+function openMenu(title,items){MENU={title,items,sel:0};state='menu';}
+function menuUpdate(){
+  const n=MENU.items.length;
+  if(hit('ArrowUp','KeyW'))MENU.sel=(MENU.sel+n-1)%n;
+  if(hit('ArrowDown','KeyS'))MENU.sel=(MENU.sel+1)%n;
+  if(back()){const it=MENU.items[n-1];MENU=null;state='play';it.fn();return;}
+  if(act()){const it=MENU.items[MENU.sel];MENU=null;state='play';it.fn();}
+}
+function convo(n){
+  const items=[];
+  for(const tp of n.topics){
+    if(tp.r&&!tp.r())continue;
+    items.push({label:tp.l,dim:!!n.asked[tp.l],fn:()=>{
+      n.asked[tp.l]=1;spend(tp.c===undefined?2:tp.c);if(tp.fx)tp.fx();
+      say(tp.t,()=>{if(tp.end)tp.end();else convo(n);});}});
+  }
+  if(G.ev.length&&n.type!=='dog')items.push({label:'Show evidence...',fn:()=>evMenu(n)});
+  items.push({label:'Goodbye',fn:()=>{}});
+  openMenu(n.name,items);
+}
+function evMenu(n){
+  const items=G.ev.map(id=>({label:EVD[id].n,fn:()=>{
+    spend(2);const pr=n.present&&n.present[id];
+    if(pr){if(pr.fx)pr.fx();say(pr.t,()=>convo(n));}
+    else say(S(n.name,'Hmm. I don\'t know anything about that.'),()=>convo(n));}}));
+  items.push({label:'Back',fn:()=>convo(n)});
+  openMenu('Show '+n.name+'...',items);
+}
+
+/* ---------- world interaction ---------- */
+const tileAt=(tx,ty)=>{const r=map.g[ty];return r?r[tx]:undefined;};
+const isSolid=(tx,ty)=>{const t=tileAt(tx,ty);return t===undefined||t===null||SOLID.has(t);};
+const npcBox=n=>({x:n.x*T+2,y:n.y*T+4,w:12,h:11});
+function blocked(x,y){
+  const l=x+3,r=x+12.99,t=y+9,b=y+14.99;
+  if(isSolid(Math.floor(l/T),Math.floor(t/T))||isSolid(Math.floor(r/T),Math.floor(t/T))||
+     isSolid(Math.floor(l/T),Math.floor(b/T))||isSolid(Math.floor(r/T),Math.floor(b/T)))return true;
+  for(const n of map.npcs){const q=npcBox(n);if(r>q.x&&l<q.x+q.w&&b>q.y&&t<q.y+q.h)return true;}
+  return false;
+}
+function talkTo(n){
+  const o={up:'down',down:'up',left:'right',right:'left'};
+  n.dir=o[P.dir];convo(n);
+}
+function interact(){
+  const cx=P.x+8,cy=P.y+12;
+  const v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[P.dir];
+  for(const d of [10,20,30]){
+    const qx=cx+v[0]*d,qy=cy+v[1]*d;
+    for(const n of map.npcs){
+      const b=npcBox(n);
+      if(qx>=b.x-2&&qx<=b.x+b.w+2&&qy>=b.y-3&&qy<=b.y+b.h+3){talkTo(n);return true;}
+    }
+    const tx=Math.floor(qx/T),ty=Math.floor(qy/T);
+    const ob=map.objs[tx+','+ty];
+    if(ob){spend(1);const pg=ob.fn();if(pg)say(pg);return true;}
+    const tl=tileAt(tx,ty);
+    if(tl===undefined||tl===null||(SOLID.has(tl)&&!SEE.has(tl)))break;
+  }
+  return false;
+}
+
+/* ---------- hints, notebook, accusation ---------- */
+function hintText(){
+  if(F.guitar)return 'You have Old Sunny! Find Dot at the plaza stage (south) and take the stage.';
+  if(F.solved)return 'Dana confessed: locker 14 at the bus stop (east, near the skate park). The code is the year on Old Sunny\'s plate. Dad\'s photo at home, or Old Pete, can tell you.';
+  if(proofCount()>=2)return 'You have strong proof. Open the SUSPECTS tab and accuse the right person.';
+  if(!(F.momAsk||F.kaiAsk||has('cup')))return 'Start where it vanished: Brew & Beans (north row). Mom at home also knows more.';
+  if(!has('cup')&&!has('pick'))return 'Search Brew & Beans. Look for sparkles near your table and the floor.';
+  if(has('cup')&&!has('receipt'))return 'Show the DANA cup to Kai at the cafe counter.';
+  if(!has('scorelog'))return 'Check Vince\'s alibi: Mr. Park at the arcade has a log, but he wants you to beat his memory game.';
+  if(!has('clip'))return 'Zip, at the skate park (southeast), wants a pizza slice from Tony\'s before he talks.';
+  if(!has('sheet'))return 'Ask Dot at the plaza stage about Riley.';
+  if(!F.danaClaim)return 'Ask Dana at Vinyl Vault where she was at 2 PM.';
+  if(!linked())return 'Look for a link to the guitar: Gloria at the bus stop, Marge near the park, Tony with Zip\'s clip.';
+  if(!motive())return 'Why steal it? Check Dana\'s counter, or ask Mom and Riley about offers to buy it.';
+  return 'Compare stories in the notebook. Someone\'s timeline does not add up.';
+}
+const NB={tab:0,sel:3,scroll:0,hint:'',confirm:null};
+function openNotes(){NB.hint='';NB.confirm=null;NB.scroll=0;state='notes';}
+function notesUpdate(){
+  if(NB.confirm){
+    if(act()){const n=NB.confirm;NB.confirm=null;state='play';accuse(n);}
+    else if(back())NB.confirm=null;
+    return;
+  }
+  if(hit('KeyC','Tab','Escape','KeyX')){state='play';return;}
+  if(hit('ArrowRight','KeyD')){NB.tab=(NB.tab+1)%3;NB.scroll=0;}
+  if(hit('ArrowLeft','KeyA')){NB.tab=(NB.tab+2)%3;NB.scroll=0;}
+  if(NB.tab===2){
+    if(hit('ArrowUp','KeyW'))NB.sel=(NB.sel+3)%4;
+    if(hit('ArrowDown','KeyS'))NB.sel=(NB.sel+1)%4;
+    if(act())NB.confirm=SUSPECTS[NB.sel];
+  }else{
+    if(hit('ArrowUp','KeyW'))NB.scroll=Math.max(0,NB.scroll-1);
+    if(hit('ArrowDown','KeyS'))NB.scroll++;
+  }
+  if(hit('KeyH')){NB.hint=hintText();spend(3);}
+}
+function accuse(name){
+  spend(5);
+  const pre=S('','You call '+name+' and ask to meet. Everything rides on this...');
+  if(name!=='Dana'){
+    G.wrong++;spend(25);
+    const line={Vince:cleared('Vince')?'I was at the arcade! Mr. Park\'s log proves it!':'Me?! Seriously? Prove it!',
+      Zip:cleared('Zip')?'Dude, check my clip. I was at the skate park!':'Whoa, whoa. I was skating. I did nothing!',
+      Riley:cleared('Riley')?'Dot\'s sheet says I never left! Come on!':'I\'m your bandmate!! How could you?'}[name];
+    say(pre.concat(S(name,line),J('Wrong call. That cost me half an hour arguing.')));
+    return;
+  }
+  if(proofCount()<2){
+    spend(10);
+    say(pre.concat(S('Dana','Ha! You have nothing on me, kid. Come back with real proof.'),J('She\'s right. I need more evidence.')));
+    return;
+  }
+  F.solved=1;F.lockerKnown=1;
+  note('solved','Dana confessed! Old Sunny is in locker 14 at the bus stop. The code is the year on the guitar.');
+  say(pre.concat(S('Dana','...Okay. You got me. I was going to hold it for the Chicago collector. I\'m sorry.'),
+    S('Dana','It\'s in locker 14 at the bus stop. The code is the year printed on the plate. Nineteen seventy-two.'),
+    J('Locker 14. Time to go get Old Sunny!')));
+}
+
+/* ---------- minigames ---------- */
+let RH=null,SM=null,KP=null;
+const LANEKEYS=[['ArrowLeft','KeyA'],['ArrowDown','KeyS'],['ArrowUp','KeyW'],['ArrowRight','KeyD']];
+function startRhythm(cfg){
+  RH={cfg,t:-1.6,notes:cfg.notes.map(n=>({t:n[0],l:n[1],hit:0,miss:0})),perfect:0,good:0,miss:0,combo:0,best:0,fb:[],flash:[0,0,0,0],done:0};
+  state='rhythm';
+}
+function rhythmUpdate(dt){
+  RH.t+=dt;
+  if(RH.cfg.quit&&back()&&!RH.done){RH.done=1;state='play';const c=RH.cfg;RH=null;c.onEnd(0,true);return;}
+  for(let l=0;l<4;l++){
+    RH.flash[l]=Math.max(0,RH.flash[l]-dt);
+    if(hit(...LANEKEYS[l])){
+      RH.flash[l]=0.12;
+      let best=null;
+      for(const n of RH.notes)if(!n.hit&&!n.miss&&n.l===l&&Math.abs(n.t-RH.t)<0.2&&(!best||Math.abs(n.t-RH.t)<Math.abs(best.t-RH.t)))best=n;
+      if(best){
+        best.hit=1;const d=Math.abs(best.t-RH.t);
+        if(d<0.08){RH.perfect++;RH.fb.push({s:'PERFECT',l,t:0.5});}else{RH.good++;RH.fb.push({s:'GOOD',l,t:0.5});}
+        RH.combo++;RH.best=Math.max(RH.best,RH.combo);sfx('hit');
+      }
+    }
+  }
+  for(const n of RH.notes)if(!n.hit&&!n.miss&&RH.t-n.t>0.2){n.miss=1;RH.miss++;RH.combo=0;sfx('miss');RH.fb.push({s:'MISS',l:n.l,t:0.4});}
+  for(let i=RH.fb.length-1;i>=0;i--){RH.fb[i].t-=dt;if(RH.fb[i].t<=0)RH.fb.splice(i,1);}
+  const last=RH.notes[RH.notes.length-1].t;
+  if(RH.t>last+1.2&&!RH.done){
+    RH.done=1;const tot=RH.notes.length;
+    const pct=(RH.perfect+RH.good*0.6)/tot;
+    const c=RH.cfg,r={perfect:RH.perfect,good:RH.good,miss:RH.miss,best:RH.best};
+    RH=null;state='play';c.onEnd(pct,false,r);
+  }
+}
+function startConcert(){
+  const r=rng(9),notes=[];let t=1;
+  for(let i=0;i<46;i++){notes.push([t,r()*4|0]);t+=[0.3,0.3,0.6,0.3][r()*4|0];}
+  music('concert');
+  startRhythm({notes,speed:110,need:0,title:'LIVE AT THE PLAZA',quit:false,concert:true,onEnd:(pct,q,res)=>{G.pct=pct;G.res=res;state='end';G.endT=0;}});
+}
+function startSimon(onWin){
+  const seq=[];for(let i=0;i<5;i++)seq.push(Math.random()*4|0);
+  SM={seq,ph:'show',timer:-0.4,last:-1,flash:-1,fl:0,inp:0,onWin,msg:'WATCH...'};state='simon';
+}
+const SIMONK=[['ArrowLeft','KeyA'],['ArrowUp','KeyW'],['ArrowRight','KeyD'],['ArrowDown','KeyS']];
+function simonUpdate(dt){
+  if(back()){state='play';SM=null;return;}
+  SM.fl=Math.max(0,SM.fl-dt);
+  if(SM.ph==='show'){
+    SM.timer+=dt;
+    if(SM.timer<0)return;
+    const idx=Math.floor(SM.timer/0.55),within=SM.timer%0.55;
+    if(idx>=SM.seq.length){SM.ph='input';SM.msg='YOUR TURN';SM.flash=-1;return;}
+    if(idx!==SM.last){SM.last=idx;sfx('pad',SM.seq[idx]);}
+    SM.flash=within<0.35?SM.seq[idx]:-1;
+  }else if(SM.ph==='input'){
+    for(let k=0;k<4;k++)if(hit(...SIMONK[k])){
+      SM.flash=k;SM.fl=0.2;sfx('pad',k);
+      if(SM.seq[SM.inp]===k){
+        SM.inp++;
+        if(SM.inp>=SM.seq.length){SM.ph='win';SM.msg='MEMORY MASTER!';SM.timer=1.2;}
+      }else{
+        sfx('bad');SM.ph='wait';SM.msg='WRONG! AGAIN...';SM.timer=1.0;
+      }
+      break;
+    }
+    if(SM.fl<=0&&SM.ph==='input')SM.flash=-1;
+  }else if(SM.ph==='wait'){
+    SM.timer-=dt;
+    if(SM.timer<=0){const seq=[];for(let i=0;i<5;i++)seq.push(Math.random()*4|0);SM.seq=seq;SM.ph='show';SM.timer=-0.4;SM.last=-1;SM.inp=0;SM.msg='WATCH...';SM.flash=-1;}
+  }else if(SM.ph==='win'){
+    SM.timer-=dt;
+    if(SM.timer<=0){const f=SM.onWin;SM=null;state='play';f();}
+  }
+}
+function startKeypad(num){KP={num,d:[0,0,0,0],s:0};state='keypad';}
+function keypadUpdate(){
+  if(back()){state='play';KP=null;return;}
+  if(hit('ArrowLeft','KeyA'))KP.s=(KP.s+3)%4;
+  if(hit('ArrowRight','KeyD'))KP.s=(KP.s+1)%4;
+  if(hit('ArrowUp','KeyW'))KP.d[KP.s]=(KP.d[KP.s]+1)%10;
+  if(hit('ArrowDown','KeyS'))KP.d[KP.s]=(KP.d[KP.s]+9)%10;
+  if(act()){const num=KP.num,code=KP.d.join('');KP=null;state='play';resolveLocker(num,code);}
+}
+function resolveLocker(num,code){
+  if(code==='1972'){
+    if(num===14){
+      F.guitar=1;G.foundAt=G.minutes;sfx('unlock');
+      note('got','I got Old Sunny back from locker 14! Hurry to Dot at the plaza stage.');
+      say([{who:'',text:'Locker 14 clicks open...'},
+        {who:'',text:'Old Sunny! Safe and sound, strings and all!',icon:'guitar'},
+        {who:'Jay',text:'Time to find Dot at the stage in the plaza and rock this town!'}]);
+    }else say(S('','Locker '+num+' opens. Empty, except for a gum wrapper.'));
+  }else{
+    G.kpFails++;spend(2);sfx('bad');
+    if(G.kpFails%3===0){spend(10);say(S('','Locker '+num+' beeps: TOO MANY TRIES. Locked out for 10 minutes.'));}
+    else say(S('','Locker '+num+': WRONG CODE.'));
+  }
+}
+
+/* ---------- main update ---------- */
+function resetGame(){
+  initState();maps=buildWorld();map=maps.home;
+  P.x=6*T;P.y=2*T-4;P.dir='down';P.t=0;P.moving=false;
+  MENU=null;DLG=null;trans=null;TOAST.t=0;NB.tab=0;NB.sel=3;
+  state='play';music('indoor');
+  say(J('It\'s 2:30 PM. The Maple Street Showcase starts at 8, and I\'m headlining.',
+    'I left Old Sunny, Dad\'s guitar, on my table at Brew & Beans for ten minutes. When I got back, the case was GONE.',
+    'Someone took it. I have until 8 PM to find out who, and get it back.',
+    'Z talks and examines (look for sparkles). C opens my notebook, where H gives hints.'));
+}
+const PAUSABLE=new Set(['play','dialog','menu','notes','rhythm','simon','keypad']);
+let PAUSE={prev:'play',sel:0};
+function resumeGame(){state=PAUSE.prev;if(AC&&AC.resume)try{AC.resume();}catch(e){}}
+function pauseUpdate(){
+  if(hit('KeyP','Escape','KeyX')){resumeGame();return;}
+  if(hit('ArrowUp','KeyW'))PAUSE.sel=(PAUSE.sel+2)%3;
+  if(hit('ArrowDown','KeyS'))PAUSE.sel=(PAUSE.sel+1)%3;
+  if(act()){
+    if(PAUSE.sel===0)resumeGame();
+    else if(PAUSE.sel===1)toggleMute();
+    else{state='title';noMusic();if(AC&&AC.resume)try{AC.resume();}catch(e){}}
+  }
+}
+function update(dt){
+  clock+=dt;
+  if(PAUSABLE.has(state)&&(hit('KeyP')||(state==='play'&&hit('Escape')))){
+    PAUSE={prev:state,sel:0};state='pause';if(AC&&AC.suspend)try{AC.suspend();}catch(e){}return;
+  }
+  if(TOAST.t>0)TOAST.t-=dt;
+  if(hit('KeyM'))toggleMute();
+  if(trans){
+    trans.t+=dt;
+    if(trans.phase===0&&trans.t>=0.2){trans.cb();trans.phase=1;trans.t=0;}
+    else if(trans.phase===1&&trans.t>=0.2)trans=null;
+  }
+  switch(state){
+    case 'title':if(act()){initAudio();resetGame();}break;
+    case 'pause':pauseUpdate();break;
+    case 'play':playUpdate(dt);break;
+    case 'dialog':dialogUpdate(dt);break;
+    case 'menu':menuUpdate();break;
+    case 'notes':notesUpdate();break;
+    case 'rhythm':rhythmUpdate(dt);break;
+    case 'simon':simonUpdate(dt);break;
+    case 'keypad':keypadUpdate();break;
+    case 'gameover':if(act())resetGame();break;
+    case 'end':G.endT+=dt;if(G.endT>2&&act()){state='title';noMusic();}break;
+  }
+}
+function updateCars(dt){
+  if(!map.cars)return;
+  for(const c of map.cars){
+    const pw=P.x+8,ph=P.y+12;
+    const ahead=c.d>0?(pw-(c.x+30)):(c.x-pw);
+    const lane=Math.abs((c.y+7)-ph)<16;
+    if(!(lane&&ahead>-4&&ahead<34))c.x+=c.d*c.sp*dt;
+    if(c.d>0&&c.x>map.w*T+40)c.x=-40;
+    if(c.d<0&&c.x<-40)c.x=map.w*T+40;
+  }
+}
+function playUpdate(dt){
+  if(trans)return;
+  let dx=0,dy=0;
+  if(keys.ArrowLeft||keys.KeyA)dx-=1;
+  if(keys.ArrowRight||keys.KeyD)dx+=1;
+  if(keys.ArrowUp||keys.KeyW)dy-=1;
+  if(keys.ArrowDown||keys.KeyS)dy+=1;
+  if(dx||dy){
+    if(dx&&dy){dx*=0.7071;dy*=0.7071;}
+    const sp=64*dt;
+    if(Math.abs(dx)>Math.abs(dy))P.dir=dx<0?'left':'right';else P.dir=dy<0?'up':'down';
+    const nx=P.x+dx*sp;if(!blocked(nx,P.y))P.x=nx;
+    const ny=P.y+dy*sp;if(!blocked(P.x,ny))P.y=ny;
+    P.moving=true;P.t+=dt*8;
+  }else{P.moving=false;P.t=0;}
+  updateCars(dt);
+  if(!F.guitar){
+    G.minutes+=dt*0.22;checkEvents();
+    if(G.minutes>=1200){G.minutes=1200;state='gameover';noMusic();sfx('over');return;}
+  }
+  const tx=Math.floor((P.x+8)/T),ty=Math.floor((P.y+12)/T),id=tileAt(tx,ty);
+  if(id===18||id===67){
+    const d=map.doors[tx+','+ty];
+    if(d)trans={t:0,phase:0,cb:()=>{map=maps[d.map];P.x=d.x*T;P.y=d.y*T-4;P.dir=d.dir;sfx('door');music(map.outdoor?'town':'indoor');}};
+  }
+  if(act())interact();
+  else if(hit('KeyC','Tab'))openNotes();
+}
+/* ---------- rendering ---------- */
+const FLOOR={home:30,cafe:31,vinyl:32,arcade:33,pizza:35,laundro:34};
+const TRANS=new Set([38,43,44,45,46,52,60,62,63,64]);
+function updateCam(){
+  const mw=map.w*T,mh=map.h*T;
+  camX=mw<=W?-Math.floor((W-mw)/2):Math.max(0,Math.min(mw-W,Math.round(P.x+8-W/2)));
+  camY=mh<=H?-Math.floor((H-mh)/2):Math.max(0,Math.min(mh-H,Math.round(P.y+8-H/2)));
+}
+function tint(){
+  const t=Math.max(0,Math.min(1,(G.minutes-960)/260));
+  const a=[255,255,255],b=[255,214,170],c=[95,95,170];
+  const k=t<0.5?t/0.5:(t-0.5)/0.5,from=t<0.5?a:b,to=t<0.5?b:c;
+  return{t,rgb:from.map((v,i)=>Math.round(v+(to[i]-v)*k))};
+}
+function renderWorld(){
+  updateCam();
+  px(ctx,0,0,W,H,'#000');
+  const x0=Math.max(0,Math.floor(camX/T)),y0=Math.max(0,Math.floor(camY/T));
+  const x1=Math.min(map.w-1,Math.floor((camX+W)/T)),y1=Math.min(map.h-1,Math.floor((camY+H)/T));
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+    const id=map.g[ty][tx];
+    if(TRANS.has(id)){
+      const fl=map.outdoor?(ty>=22?50:1):FLOOR[map.name];
+      ctx.drawImage(TILES[fl][0],tx*T-camX,ty*T-camY);
+    }
+    let arr;
+    if(id===0){const v=(tx*7+ty*13)%3;arr=TILES[v===0?0:v===1?100:101];}else arr=TILES[id];
+    if(!arr)continue;
+    const fr=arr.length>1?Math.floor(clock*2)%arr.length:0;
+    ctx.drawImage(arr[fr],tx*T-camX,ty*T-camY);
+  }
+  if(map.outdoor){
+    for(const s of map.signs)txt2(s.t,s.x*T+8-camX,5*T+4-camY,s.c);
+    for(const s of map.signs2)txt2(s.t,s.x*T+8-camX,s.y*T+4-camY,s.c);
+    for(let x=38;x<=45;x++){ctx.font=SMALL;txt(String(x-31),x*T+(x-31<10?5:2)-camX,15*T+9-camY,'#fff',SMALL);}
+    for(const c of map.cars)carSprite(ctx,Math.round(c.x)-camX,Math.round(c.y)-camY,c.d,c.c);
+  }
+  for(const k in map.objs){
+    const ob=map.objs[k];
+    if(ob.sp&&ob.sp()){
+      const [ox,oy]=k.split(',').map(Number);
+      const f=Math.floor(clock*4)%4,cx=ox*T+8-camX,cy=oy*T+6-camY;
+      px(ctx,cx-1,cy-3-f%2,2,6+2*(f%2),'#fff7a0');px(ctx,cx-3-f%2,cy-1,6+2*(f%2),2,'#fff7a0');
+    }
+  }
+  const ents=[];
+  for(const n of map.npcs){
+    ents.push({y:n.y*T+8,draw:()=>{
+      const x=n.x*T-camX,y=n.y*T-camY;
+      if(n.type==='dog')dogSprite(ctx,x,y,clock);
+      else person(ctx,x,y,n.dir,0,n.pal,{bob:Math.floor(clock*1.6+n.t0)%4===0});
+    }});
+  }
+  ents.push({y:P.y+14,draw:()=>{
+    const step=P.moving?(Math.floor(P.t)%2===0?1:2):0;
+    person(ctx,Math.round(P.x)-camX,Math.round(P.y)-camY,P.dir,step,F.guitar?PAL.jayG:PAL.jay);
+  }});
+  ents.sort((a,b)=>a.y-b.y);
+  for(const e of ents)e.draw();
+  if(state==='dialog'){
+    const p=DLG.pages[DLG.i];
+    if(p.icon)icon(ctx,p.icon,Math.round(P.x)+1-camX,Math.round(P.y)-16-camY+Math.round(Math.sin(clock*6)));
+  }
+  if(map.outdoor){
+    const tn=tint(),t=tn.t,rgb=tn.rgb;
+    ctx.globalCompositeOperation='multiply';
+    ctx.fillStyle='rgb('+rgb[0]+','+rgb[1]+','+rgb[2]+')';ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation='source-over';
+    if(t>0.4){
+      ctx.globalCompositeOperation='lighter';
+      for(const l of map.lamps){
+        const lx=l[0]*T+8-camX,ly=l[1]*T+5-camY;
+        const gr=ctx.createRadialGradient(lx,ly,1,lx,ly,34);
+        const al=Math.min(0.75,(t-0.4)*1.2);
+        gr.addColorStop(0,'rgba(255,220,120,'+al+')');gr.addColorStop(1,'rgba(255,220,120,0)');
+        ctx.fillStyle=gr;ctx.fillRect(lx-34,ly-34,68,68);
+      }
+      ctx.globalCompositeOperation='source-over';
+    }
+  }
+}
+function txt2(s,cx,y,c){ctx.font=SMALL;const w=ctx.measureText(s).width;txt(s,Math.round(cx-w/2),y,c,SMALL);}
+
+function drawHUD(){
+  drawBox(4,4,76,16);
+  const late=G.minutes>1170&&!F.guitar;
+  txt(clockStr(G.minutes),10,8,late&&Math.floor(clock*3)%2?'#ff6a5a':(late?'#ffb0a0':'#fff'));
+  let ix=W-22;
+  if(F.guitar){drawBox(ix-3,4,22,22);icon(ctx,'guitar',ix,7);ix-=26;}
+  if(G.inv.slice){drawBox(ix-3,4,22,22);icon(ctx,'slice',ix,6);ix-=26;}
+  drawBox(84,4,50,16);txt('EV '+G.ev.length+'/9',90,8,'#ffe27a');
+  drawBox(138,4,34,16);txt('P: II',144,8,'#8a96c8',SMALL);
+  if(TOAST.t>0){
+    const rows=wrap(TOAST.s,208);
+    const h=rows.length*10+8;
+    drawBox(14,24,228,h);
+    rows.forEach((r,i)=>txt(r,20,29+i*10,'#ffe27a'));
+  }
+}
+function drawDialog(){
+  const p=DLG.pages[DLG.i];
+  drawBox(6,158,244,60);
+  if(p.who){
+    ctx.font=FONT;const w=ctx.measureText(p.who).width;
+    drawBox(12,148,Math.round(w+14),16);txt(p.who,19,152,'#ffe27a');
+  }
+  let n=Math.floor(p.shown);
+  for(let r=0;r<p.rows.length;r++){
+    const row=p.rows[r];
+    txt(row.slice(0,Math.max(0,n)),14,170+r*12,'#fff');
+    n-=row.length;if(n<=0)break;
+  }
+  if(p.shown>=p.total&&Math.floor(clock*3)%2){px(ctx,234,206,8,1,'#fff');px(ctx,235,207,6,1,'#fff');px(ctx,236,208,4,1,'#fff');px(ctx,237,209,2,1,'#fff');}
+}
+function drawMenu(){
+  const rows=Math.min(MENU.items.length,6),h=rows*13+10;
+  const y=H-8-h,top=Math.max(0,Math.min(MENU.sel-rows+1,MENU.items.length-rows));
+  ctx.font=FONT;const tw=ctx.measureText(MENU.title).width;
+  drawBox(8,y-14,Math.round(tw+14),16);txt(MENU.title,15,y-10,'#ffe27a');
+  drawBox(8,y,240,h);
+  for(let i=0;i<rows;i++){
+    const it=MENU.items[top+i],yy=y+7+i*13,sel=top+i===MENU.sel;
+    if(sel)txt('>',14,yy,'#ffe27a');
+    txt(it.label,26,yy,sel?'#ffffff':(it.dim?'#8a96c8':'#c8d0f0'));
+  }
+  if(top>0)txt('^',236,y+4,'#aab');
+  if(top+rows<MENU.items.length)txt('v',236,y+h-12,'#aab');
+}
+function suspectInfo(n){
+  const base={Vince:'Rival band frontman.',Zip:'Skater kid seen at the cafe.',Riley:'Bandmate. Argued about the setlist.',Dana:'Owns Vinyl Vault.'}[n];
+  let motive_='Unknown',alibi_='Unchecked';
+  if(n==='Vince'){if(F.vinceMotive)motive_='Rival';if(cleared(n))alibi_='Verified';else if(F.vinceAlibi)alibi_='Claimed';}
+  if(n==='Zip'){if(F.zipHungry)motive_='None known';if(cleared(n))alibi_='Verified';}
+  if(n==='Riley'){if(F.rileyAsk)motive_='Argument';if(cleared(n))alibi_='Verified';}
+  if(n==='Dana'){if(motive())motive_='Wanted it';if(alibiBroken())alibi_='Broken';else if(F.danaClaim)alibi_='Claimed';}
+  return base+' Motive: '+motive_+'. Alibi: '+alibi_+'.';
+}
+function drawNotes(){
+  px(ctx,0,0,W,H,'rgba(0,0,0,.6)');
+  drawBox(8,8,240,208);
+  const tabs=['CLUES','EVIDENCE','SUSPECTS'];
+  tabs.forEach((t,i)=>{txt(t,16+i*74,16,i===NB.tab?'#ffe27a':'#7a86b8');if(i===NB.tab)px(ctx,16+i*74,26,t.length*8,1,'#ffe27a');});
+  const lines=[];
+  if(NB.tab===0){
+    if(!G.clues.length)lines.push({s:'No clues yet. Ask around!',c:'#aab'});
+    for(const c of G.clues){const rows=wrap(c.text,208);rows.forEach((r,i)=>lines.push({s:(i?'  ':'* ')+r,c:'#fff'}));lines.push({s:'',c:'#fff'});}
+    for(const m of G.msgs.slice(-2))lines.push({s:'TEXT '+m.who+': '+m.t.slice(0,18),c:'#8ad0ff'});
+  }else if(NB.tab===1){
+    if(!G.ev.length)lines.push({s:'No evidence yet. Look for sparkles!',c:'#aab'});
+    for(const id of G.ev){lines.push({s:EVD[id].n,c:'#ffe27a'});wrap(EVD[id].d,214).forEach(r=>lines.push({s:r,c:'#fff'}));lines.push({s:'',c:'#fff'});}
+  }
+  if(NB.tab===2){
+    SUSPECTS.forEach((n,i)=>{
+      const y=34+i*37,sel=i===NB.sel;
+      if(sel)px(ctx,12,y-2,232,35,'rgba(255,226,120,.14)');
+      txt((sel?'> ':'  ')+n.toUpperCase(),16,y,cleared(n)?'#7ae88a':'#ffe27a');
+      if(cleared(n))txt('CLEARED',186,y,'#7ae88a');
+      wrap(suspectInfo(n),214).slice(0,3).forEach((r,k)=>txt(r,20,y+10+k*8,'#dfe4ff',SMALL));
+    });
+  }else{
+    const vis=lines.slice(NB.scroll,NB.scroll+15);
+    if(NB.scroll>0&&!vis.length)NB.scroll=0;
+    vis.forEach((l,i)=>txt(l.s,16,34+i*10,l.c));
+  }
+  if(NB.hint){drawBox(14,150,228,46);wrap('HINT: '+NB.hint,212).slice(0,4).forEach((r,i)=>txt(r,20,155+i*10,'#9affc0'));}
+  if(NB.confirm){drawBox(30,90,196,40);txt('Accuse '+NB.confirm+'?',40,98,'#ff9a8a');txt('Z: yes   X: no',40,112,'#fff');}
+  else txt(NB.tab===2?'Z accuse  H hint  C close':'< > tab  H hint  C close',16,205,'#8a96c8',SMALL);
+}
+const RCOL=['#ff4aa0','#4ae8ff','#ffe84a','#4aff8a'];
+function arrow(g,cx,cy,l,col,s){
+  g.fillStyle='#000';
+  const pts={0:[[-1,0],[0.8,-1],[0.8,1]],1:[[0,1],[-1,-0.8],[1,-0.8]],2:[[0,-1],[-1,0.8],[1,0.8]],3:[[1,0],[-0.8,-1],[-0.8,1]]}[l];
+  for(let pass=0;pass<2;pass++){
+    g.fillStyle=pass?col:'#000';const k=s+(pass?0:2);
+    g.beginPath();g.moveTo(cx+pts[0][0]*k,cy+pts[0][1]*k);g.lineTo(cx+pts[1][0]*k,cy+pts[1][1]*k);g.lineTo(cx+pts[2][0]*k,cy+pts[2][1]*k);g.closePath();g.fill();
+  }
+}
+function drawRhythm(){
+  const c=RH.cfg;
+  px(ctx,0,0,W,H,'#0c0a1e');
+  for(let i=0;i<8;i++)px(ctx,0,i*28,W,28,['#120e2e','#16123a'][i%2]);
+  const lx=88,lw=20,hy=176,sp=c.speed;
+  px(ctx,lx-2,0,lw*4+4,H,'#06060f');
+  for(let l=0;l<4;l++){
+    const x=lx+l*lw;
+    px(ctx,x,0,1,H,'#2a2a4a');
+    if(RH.flash[l]>0)px(ctx,x+1,0,lw-1,hy+10,'rgba('+(l===0?'255,74,160':l===1?'74,232,255':l===2?'255,232,74':'74,255,138')+',.25)');
+    arrow(ctx,x+lw/2,hy,l,'rgba(255,255,255,.35)',7);
+  }
+  px(ctx,lx+lw*4,0,1,H,'#2a2a4a');
+  for(const n of RH.notes){
+    if(n.hit)continue;
+    const y=hy-(n.t-RH.t)*sp;
+    if(y<-10||y>H+10)continue;
+    arrow(ctx,lx+n.l*lw+lw/2,y,n.l,n.miss?'#555':RCOL[n.l],7);
+  }
+  for(const f of RH.fb){ctxt(f.s,lx+f.l*lw+lw/2,hy-24-(0.5-f.t)*14,f.s==='MISS'?'#ff6a6a':f.s==='PERFECT'?'#ffe27a':'#9affc0',SMALL);}
+  ctxt(c.title,128,6,'#ffe27a');
+  txt('PERFECT '+RH.perfect,6,30,'#ffe27a',SMALL);txt('GOOD '+RH.good,6,40,'#9affc0',SMALL);txt('MISS '+RH.miss,6,50,'#ff8a8a',SMALL);
+  if(RH.combo>1)txt('COMBO '+RH.combo,6,64,'#fff',SMALL);
+  if(RH.t<0)ctxt('GET READY  < v ^ >',128,100,'#fff');
+  if(c.quit)txt('X: quit',6,210,'#8a96c8',SMALL);
+  const last=RH.notes[RH.notes.length-1].t;
+  px(ctx,196,30,50,4,'#2a2a4a');px(ctx,196,30,Math.round(50*Math.max(0,Math.min(1,RH.t/last))),4,'#ffe27a');
+}
+function drawSimon(){
+  px(ctx,0,0,W,H,'#0e0a1c');
+  ctxt('MEMORY MASTER',128,16,'#ffe27a');
+  const cols=['#d84a4a','#4a8ad8','#4ab86a','#e8c83a'],lit=['#ff9a9a','#9acaff','#9affb0','#fff29a'];
+  const pos=[[62,96],[106,60],[150,96],[106,132]];
+  for(let k=0;k<4;k++){
+    const on=SM.flash===k;
+    box(ctx,pos[k][0],pos[k][1],44,32,on?lit[k]:cols[k]);
+    if(on)px(ctx,pos[k][0]+2,pos[k][1]+2,40,28,'rgba(255,255,255,.35)');
+    arrow(ctx,pos[k][0]+22,pos[k][1]+16,[0,2,3,1][k],'rgba(0,0,0,.35)',6);
+  }
+  ctxt(SM.msg,128,186,'#fff');
+  ctxt('Repeat with arrow keys   X: quit',128,204,'#8a96c8',SMALL);
+}
+function drawKeypad(){
+  px(ctx,0,0,W,H,'#1a1c24');
+  box(ctx,30,30,196,160,'#6a7280');px(ctx,34,34,188,152,'#8a94a4');
+  ctxt('LOCKER '+KP.num,128,44,'#1a1c24');
+  for(let i=0;i<4;i++){
+    const x=62+i*34,sel=i===KP.s;
+    box(ctx,x,80,26,34,sel?'#ffe27a':'#1a1c24');
+    ctxt(String(KP.d[i]),x+13,92,sel?'#1a1c24':'#4ae8ff','16px "Press Start 2P", monospace');
+    if(sel){txt('^',x+9,68,'#1a1c24',FONT,true);txt('v',x+9,118,'#1a1c24',FONT,true);}
+  }
+  ctxt('4 digit code',128,134,'#1a1c24',SMALL);
+  ctxt('Up/Down digit  Left/Right move',128,154,'#1a1c24',SMALL);
+  ctxt('Z: enter   X: cancel',128,166,'#1a1c24',SMALL);
+}
+function titleGuitar(g,oy,str,p){
+  g.save();g.scale(0.5,0.5);
+  const o=oy*2,R=(x,y,w,h,c)=>px(g,x,y+o,w,h,c);
+  const D='#2a1608',CH='#cfd4dc',MP='#e0b070';
+  /* neck + headstock */
+  R(24,19,23,6,D);R(25,20,21,4,MP);R(25,20,21,3,'#4a2a14');
+  for(let x=28;x<46;x+=3)R(x,20,1,3,CH);
+  R(31,21,1,1,'#e8e0c8');R(37,21,1,1,'#e8e0c8');R(43,21,1,1,'#e8e0c8');
+  R(46,18,7,8,D);R(47,19,5,6,MP);
+  for(const x of [47,49,51]){R(x,18,1,1,CH);R(x,25,1,1,CH);}
+  /* telecaster body (sunburst) */
+  R(20,13,6,4,D);R(21,14,4,3,'#6a2a10');R(22,15,2,2,'#b85a1a');
+  R(7,16,19,12,D);R(8,17,17,10,'#6a2a10');R(9,18,15,8,'#b85a1a');R(11,19,11,6,'#e89a2a');
+  R(10,20,10,4,'#1a1a1a');R(18,20,4,2,CH);R(19,20,2,1,'#6a6e78');
+  R(11,22,5,2,CH);R(12,23,3,1,'#6a6e78');
+  R(17,24,2,2,'#9aa0aa');R(20,24,2,2,'#9aa0aa');
+  /* strings */
+  R(14,21,32,1,'rgba(235,240,255,.55)');R(14,22,32,1,'rgba(180,186,200,.45)');
+  /* arms and hands */
+  R(26,14,9,4,'#1a2a50');R(27,15,8,2,p.shirt);
+  R(34,16,5,3,'#f0c098');R(35,19,1,3,'#f0c098');R(37,19,1,3,'#f0c098');
+  R(6,15,3,5,p.shirt);R(8,18,8,3,p.shirt);R(15,19+str*2,4,3,'#f0c098');
+  g.restore();
+}
+function titleJay(g,t){
+  const p=PAL.jay,s=Math.sin(t*9),bang=Math.max(0,s),oy=s>0.6?1:0,hy=Math.round(bang*1.2),str=Math.floor(t*14)%2;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(1,14,16,2);
+  box(g,2,11,3,4,p.pants);box(g,12,11,3,4,p.pants);px(g,2,14,3,1,p.shoe);px(g,12,14,3,1,p.shoe);
+  box(g,3,7+oy,10,5,p.shirt);
+  titleGuitar(g,oy,str,p);
+  const y0=hy+oy;
+  px(g,2,y0+3,2,5+Math.round(bang*2),p.hair);px(g,12,y0+3,2,5+Math.round(bang*2),p.hair);
+  box(g,3,y0,10,8,p.skin);
+  px(g,3,y0,10,3,p.hair);px(g,3,y0+3,2,3,p.hair);px(g,11,y0+3,2,3,p.hair);
+  if(bang>0.6)px(g,4,y0+3,8,3,p.hair);
+  else{px(g,5,y0+5,1,2,'#16121c');px(g,10,y0+5,1,2,'#16121c');px(g,7,y0+7,2,1,'#c8402e');}
+  px(g,2,y0+3,2,4,p.phones);px(g,12,y0+3,2,4,p.phones);px(g,3,y0,10,1,p.phones);
+}
+function drawTitle(){
+  const bands=['#150a36','#2a1260','#5a1e84','#a02c8a','#e0506a','#f89a5a','#fad06a'];
+  const gy=150,bh=gy/bands.length;
+  bands.forEach((c,i)=>px(ctx,0,Math.floor(i*bh),W,Math.ceil(bh)+1,c));
+  for(let i=0;i<40;i++){if((Math.floor(clock*2+i)%5)!==0)px(ctx,(i*53)%256,(i*29)%70,1,1,'#fff');}
+  px(ctx,0,gy,W,H-gy,'#0e0a22');
+  [[4,24,40],[30,18,56],[52,22,34],[80,26,64],[112,20,44],[138,28,72],[170,22,50],[196,24,38],[222,28,60]].forEach((b,i)=>{
+    px(ctx,b[0],gy-b[2],b[1],b[2],'#1a1236');
+    for(let y=gy-b[2]+5;y<gy-4;y+=8)for(let x=b[0]+3;x<b[0]+b[1]-3;x+=7)if(((x*7+y*3+i)%5)!==0)px(ctx,x,y,3,4,((x+y+i)%3)?'#ffd86a':'#4ae8ff');
+  });
+  const pulse=0.35+0.2*Math.max(0,Math.sin(clock*9));
+  ctx.globalCompositeOperation='lighter';
+  const sg=ctx.createRadialGradient(128,gy-26,4,128,gy-26,70);
+  sg.addColorStop(0,'rgba(255,120,200,'+pulse+')');sg.addColorStop(1,'rgba(255,120,200,0)');
+  ctx.fillStyle=sg;ctx.fillRect(48,gy-100,160,120);
+  ctx.globalCompositeOperation='source-over';
+  ctx.save();ctx.translate(80,gy-60);ctx.scale(4,4);titleJay(ctx,clock);ctx.restore();
+  for(let i=0;i<4;i++){
+    const ph=(clock*0.8+i*0.25)%1,nx=170+i*16+Math.sin(clock*3+i)*4,ny=gy-30-ph*70;
+    const c=['#ffe27a','#ff7aa8','#7ad0ff','#9affa0'][i];
+    ctx.globalAlpha=1-ph;px(ctx,Math.round(nx),Math.round(ny)+5,3,2,c);px(ctx,Math.round(nx)+2,Math.round(ny),1,6,c);px(ctx,Math.round(nx)+2,Math.round(ny),3,1,c);ctx.globalAlpha=1;
+  }
+  bigText('A BOY AND',128,16,12,'#ffd86a','#7a2a4a');
+  bigText('HIS GUITAR',128,36,16,'#ffffff','#7a2a4a');
+  ctxt('A MAPLE STREET MYSTERY',128,62,'#4ae8ff');
+  if(Math.floor(clock*2)%2===0)ctxt('PRESS ENTER',128,170,'#ffffff');
+  ctxt('Arrows move  Z talk/examine  C notebook',128,192,'#c8b8e8',SMALL);
+  ctxt('X back  H hint  P pause  M sound',128,204,'#c8b8e8',SMALL);
+}
+function rank(){
+  let pts=0;
+  if(F.solved)pts+=2;
+  if(proofCount()>=3)pts+=1;
+  if(G.wrong===0&&F.solved)pts+=1;
+  if(G.pct>=0.7)pts+=1;
+  if(G.foundAt<=1110)pts+=1;
+  return pts>=6?'S':pts>=4?'A':pts>=2?'B':'C';
+}
+function drawEnd(){
+  px(ctx,0,0,W,H,'#0e0a22');
+  const g=ctx.createLinearGradient?null:null;
+  for(let i=0;i<30;i++){if((Math.floor(clock*3+i)%4)!==0)px(ctx,(i*47)%256,(i*31)%100,1,1,'#ffe27a');}
+  bigText(F.solved?'CASE CLOSED':'THE SHOW',128,24,14,'#ffe27a','#5a2a10');
+  const pct=Math.round(G.pct*100),res=G.res||{perfect:0,good:0,miss:0,best:0};
+  ctxt(F.solved?'Dana was caught and Old Sunny is home!':'Old Sunny is back, but who took it?',128,56,'#fff',SMALL);
+  const L=[['Concert',pct+'%  (best combo '+res.best+')'],['Guitar found',clockStr(G.foundAt)],['Evidence',G.ev.length+' of 9'],['Wrong calls',String(G.wrong)],['Mystery',F.solved?'Solved':'Unsolved']];
+  L.forEach((r,i)=>{txt(r[0],36,80+i*14,'#8ad0ff');txt(r[1],130,80+i*14,'#fff');});
+  if(G.endT>1)bigText('RANK '+rank(),128,160,16,'#ffe27a','#5a2a10');
+  if(G.endT>2&&Math.floor(clock*2)%2===0)ctxt('PRESS ENTER',128,196,'#ffffff');
+  if(!F.solved)ctxt('Tip: accuse the thief in the notebook next time!',128,182,'#c8b8e8',SMALL);
+}
+function drawPause(){
+  px(ctx,0,0,W,H,'rgba(0,0,10,.7)');
+  bigText('PAUSED',128,50,16,'#ffe27a','#5a2a10');
+  const items=['Resume','Sound: '+(muted?'OFF':'ON'),'Quit to title'];
+  drawBox(64,92,128,56);
+  items.forEach((s,i)=>{const sel=i===PAUSE.sel;if(sel)txt('>',72,102+i*14,'#ffe27a');txt(s,84,102+i*14,sel?'#ffffff':'#c8d0f0');});
+  ctxt('P / Esc: resume',128,168,'#8a96c8',SMALL);
+}
+function render(){
+  if(state==='pause'){const s=state;state=PAUSE.prev;renderBase();state=s;ctx.setTransform(2,0,0,2,0,0);drawPause();}
+  else renderBase();
+}
+function renderBase(){
+  ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
+  if(state==='title'){drawTitle();return;}
+  if(state==='rhythm'){drawRhythm();return;}
+  if(state==='simon'){drawSimon();return;}
+  if(state==='keypad'){drawKeypad();return;}
+  if(state==='end'){drawEnd();return;}
+  renderWorld();
+  if(state==='play'||state==='dialog'||state==='menu'||state==='notes')drawHUD();
+  if(state==='dialog')drawDialog();
+  if(state==='menu')drawMenu();
+  if(state==='notes')drawNotes();
+  if(state==='gameover'){
+    px(ctx,0,0,W,H,'rgba(0,0,10,.75)');
+    bigText('8:00 PM',128,56,16,'#ff8a7a','#401010');
+    ctxt('The crowd is waiting...',128,96,'#fff');
+    ctxt('but there is no guitar.',128,110,'#fff');
+    ctxt('Evidence found: '+G.ev.length+' of 9',128,130,'#8ad0ff',SMALL);
+    if(Math.floor(clock*2)%2===0)ctxt('PRESS ENTER TO TRY AGAIN',128,164,'#ffe27a');
+  }
+  if(trans){
+    const a=trans.phase===0?trans.t/0.2:1-trans.t/0.2;
+    px(ctx,0,0,W,H,'rgba(0,0,0,'+Math.max(0,Math.min(1,a))+')');
+  }
+}
+
+/* ---------- main loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  update(dt);render();
+  for(const k in pressed)delete pressed[k];
+  requestAnimationFrame(frame);
+}
+maps=buildWorld();map=maps.home;
+requestAnimationFrame(frame);
+window.__bg={update,render,keys,pressed,P,get G(){return G;},get F(){return F;},get state(){return state;},set state(v){state=v;},get map(){return map;},set map(m){map=m;},get maps(){return maps;},interact,resetGame,convo,say,talkTo,accuse,gain,note,has,spend,get MENU(){return MENU;},get RH(){return RH;},get SM(){return SM;},get KP(){return KP;},resolveLocker,hintText,proofCount,startConcert,PAUSE:()=>PAUSE};
+})();
+</script>
+</body>
+</html>
